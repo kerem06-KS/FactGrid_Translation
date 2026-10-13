@@ -1,4 +1,3 @@
-cat > README.md << 'EOF'
 # FactGrid Translation
 
 Turkish <-> English machine translation and an assessment of available
@@ -10,4 +9,10 @@ translators, as part of FactGrid cuneiform research. Google Translate
 - notebooks/  Colab / Jupyter notebooks
 - src/        reusable code
 - results/    translations and scores
-EOF
+
+## Setup
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
