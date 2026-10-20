@@ -2,3 +2,7 @@ deep-translator
 pandas
 sacrebleu
 jupyter
+transformers
+torch
+sentencepiece
+sacremoese
