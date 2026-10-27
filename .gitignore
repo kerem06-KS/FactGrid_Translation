@@ -219,3 +219,11 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 data/
+
+# Project-specific
+_to_delete/
+data/cache/*.sqlite3
+data/cache/*.json
+*.key
+credentials*.json
+.env

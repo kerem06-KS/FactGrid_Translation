@@ -42,8 +42,22 @@ Every table/chart: model × domain (general, archaeological) × direction. Extra
 - Target ~300 verified AKT pairs (pilot ~100 first). Report actual sentence count after cleaning, before the pilot.
 - Google: free-endpoint troubleshooting capped at ~30 min active work (24h wait in background, one hotspot test, one try each of googletrans and translators). Cloud API setup at END of Phase 1; user checks with team before billing. Give user a checklist of what to verify with Google (free allowance, billing, quota) — don't assume 500k chars free. Budget guard default 350,000 chars/month (configurable); budget alert + daily quota cap; key in env var `GOOGLE_TRANSLATE_API_KEY` (git-ignored `.env`). No CAPTCHA bypass, proxies, IP rotation.
 
-## Google 429 diagnosis so far (2026-10-27)
-- translate.google.com/m → 302 to google.com/sorry/ (IP blocked); translate.googleapis.com gtx endpoint → 429. ISP Verizon Business (AS5650); no VPN. deep-translator 1.11.4 is latest. Colab also blocked.
+## Google 429 diagnosis — RESOLVED for now (2026-10-27)
+- translate.google.com/m → 302 to google.com/sorry/ (IP blocked); translate.googleapis.com gtx endpoint (used by deep_translator and the `translators` pkg) → 429. ISP Verizon Business (AS5650); no VPN.
+- **Fix found:** `googletrans==4.0.2` works reliably (tested 20/20 + more). It replays the full webapp token-signing protocol against translate.google.com instead of the simplified `?client=gtx` endpoint that's blocked. `src/ftmt/translators/google_free.py` now wraps googletrans, not deep_translator.
+- Still only for diagnostics/invented sentences, never AKT text (data rule). Official Cloud API (google_cloud.py) stays the plan for the real Google baseline — this free-endpoint fix just means Phase 1 wasn't blocked waiting on it, and gives a second comparison point if useful.
+- deep-translator kept installed/pinned (for the diagnosis record) but is no longer the active free-endpoint backend.
+
+## Phase 1 status (2026-10-27)
+- Package `src/ftmt/` built: translators/{base,hf,google_free,google_cloud}.py, cache.py (SQLite), preprocess.py, data/{flores,smoke_sentences}.py.
+- `config/models.yaml` holds every model's settings + reason.
+- Smoke test (`src/run_smoke_test.py`): 50 invented sentences each direction through all 5 models (Helsinki tr-en, Helsinki tc-big x2, NLLB-600M, MADLAD-3B) + Google free (googletrans). All ran successfully, fluent output. Results in `results/smoke/*.csv` — NOT evaluation scores.
+- Number masking test (`src/run_number_masking_test.py`) on FLORES **dev** split (40 digit-containing sentences, Helsinki tc-big-tr-en): chrF++ 65.36 unmasked vs 59.40 masked — **masking hurts** (placeholder tokens like `__N0__` get split across subwords and fail to unmask cleanly). Default stays OFF, confirmed.
+- MADLAD-400 3B: ~11GB download (float32 safetensors, only format available), loaded in **bfloat16** to fit 16GB RAM — peak RSS ~4.4GB. Inference ~6s/sentence on MPS (comparable to NLLB). Short test passed on first try, no need to drop it.
+- FLORES-200 downloaded from Meta's tarball (dev: 997 lines, devtest: 1012 lines, en/tr line-aligned). Spot-checked 20 random devtest pairs — all correctly aligned.
+- `results/model_settings.csv` written with every model's settings + reason.
+- Old `src/test_translate.py` and `results/test_translations.csv` moved to `_to_delete/` (superseded by `run_smoke_test.py`).
+- **Remaining for Phase 1:** Google Cloud API setup (moved to end per approved change — needs user's team check-in before billing; see README checklist once written), then Phase 1 commit/push.
 
 ## AKT 6e (data/raw/akt/AKT_6e.pdf) — PDF page numbers (printed = PDF − 14)
 Larsen, Kültepe Tabletleri VI-e, vol. 5, TTK Ankara 2021, 460 pp, text layer (Adobe Paper Capture 2022).

@@ -1,0 +1,87 @@
+# Every model's final decoding settings and the reason for each
+# difference from the others. Settings come from each model's
+# documentation or (for anything non-default) the FLORES *dev* split
+# -- never from the evaluation sets (FLORES devtest, AKT test_set.csv).
+
+helsinki_tr_en:
+  model_id: Helsinki-NLP/opus-mt-tr-en
+  family: marian
+  direction: tr-en
+  num_beams: 5
+  max_input_tokens: 512
+  reason: >
+    Documented default for Marian/OPUS-MT models (beam search, beam=5,
+    per the model card and Marian NMT defaults). Kept as an extra
+    tr->en row alongside the newer tc-big model, per the project
+    brief's original starter code.
+
+helsinki_tc_big_tr_en:
+  model_id: Helsinki-NLP/opus-mt-tc-big-tr-en
+  family: marian
+  direction: tr-en
+  num_beams: 5
+  max_input_tokens: 512
+  reason: >
+    Same architecture family/defaults as the en-tr tc-big model below,
+    so Helsinki is represented by the same model generation in both
+    directions.
+
+helsinki_tc_big_en_tr:
+  model_id: Helsinki-NLP/opus-mt-tc-big-en-tr
+  family: marian
+  direction: en-tr
+  num_beams: 5
+  max_input_tokens: 512
+  target_prefix: ">>tur<<"
+  reason: >
+    This is a multi-target Tatoeba-Challenge model; its model card
+    requires a ">>tur<<" language-code prefix on the input to select
+    Turkish as the output (architectural requirement, not a tuned
+    choice -- without it the model doesn't know which of its many
+    target languages to produce).
+
+nllb_600m:
+  model_id: facebook/nllb-200-distilled-600M
+  family: nllb
+  direction: both
+  num_beams: 5
+  max_input_tokens: 512
+  reason: >
+    forced_bos_token_id set to the FLORES-style target language token
+    (eng_Latn / tur_Latn) -- required by the NLLB architecture to
+    select the output language, documented on the model card. Beam=5
+    is the documented default used in NLLB's own evaluation.
+
+madlad400_3b:
+  model_id: google/madlad400-3b-mt
+  family: madlad
+  direction: both
+  num_beams: 5
+  max_input_tokens: 512
+  reason: >
+    MADLAD-400 requires a literal "<2xx>" target-language token
+    prepended to the input (architectural requirement documented on
+    the model card, e.g. "<2en> Como estas?"). Beam=5 kept consistent
+    with the other seq2seq models; no evidence in the model card that
+    a different beam size is recommended.
+  status_note: >
+    ~11GB download (3B params, float32 safetensors); report
+    size/memory/speed and run a short test before full use (see
+    Phase 1 step on MADLAD). Drop if it fails twice or is too slow
+    on this machine (16GB RAM, Apple Silicon, no CUDA).
+
+google:
+  free_endpoint:
+    library: deep_translator.GoogleTranslator
+    status: blocked (HTTP 429 / redirect to google.com/sorry on this network)
+    reason: >
+      Used only for diagnostics and invented test sentences, never for
+      AKT text. See README "Google troubleshooting" section.
+  official_api:
+    api: Cloud Translation API v2 (Basic)
+    monthly_char_budget: 350000
+    reason: >
+      Official, billed route used as the Google baseline because the
+      free endpoint is IP-blocked. No decoding settings to choose --
+      Google's API does not expose beam size, etc. Explicit
+      source/target languages always passed, never auto-detect.

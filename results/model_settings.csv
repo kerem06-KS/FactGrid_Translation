@@ -1,0 +1,8 @@
+model_id,family,num_beams,max_input_tokens,device,torch_dtype,extra_generate_kwargs,reason
+Helsinki-NLP/opus-mt-tr-en,marian,5.0,512.0,mps,default(float32),{},documented Marian/OPUS-MT beam=5 default
+Helsinki-NLP/opus-mt-tc-big-tr-en,marian,5.0,512.0,mps,default(float32),{},"same generation as the en-tr tc-big model, for direction symmetry"
+Helsinki-NLP/opus-mt-tc-big-en-tr,marian,5.0,512.0,mps,default(float32),{},multi-target model; requires >>tur<< prefix (added automatically)
+facebook/nllb-200-distilled-600M,nllb,5.0,512.0,mps,default(float32),{},forced_bos_token_id required by architecture to select output language
+google/madlad400-3b-mt,madlad,5.0,512.0,mps,torch.bfloat16,{},requires <2xx> prefix token; bfloat16 to fit 16GB RAM
+google_cloud_v2,api,,,,,{},official Cloud Translation API v2 (Basic); no decoding settings exposed; used because the free endpoint is normally IP-blocked (see README)
+"googletrans (free endpoint, diagnostics/invented sentences only)",api,,,,,{},full webapp token-signing protocol against translate.google.com; worked where the simplified gtx endpoint (deep_translator) was blocked
