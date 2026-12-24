@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from ftmt.akt.clean import clean_pages
 from ftmt.akt.extract import extract_intro
 from ftmt.akt.sentences import paragraphs_to_sentences
+from ftmt.akt.words import word_count
 
 INTERIM_DIR = Path(__file__).parent.parent / "data" / "interim"
 INTERIM_DIR.mkdir(parents=True, exist_ok=True)
@@ -55,8 +56,8 @@ def main() -> None:
 
     print(f"EN: {len(en_pages)} pages extracted -> {len(en_result.paragraphs)} prose paragraphs -> {len(en_sents)} sentences")
     print(f"TR: {len(tr_pages)} pages extracted -> {len(tr_result.paragraphs)} prose paragraphs -> {len(tr_sents)} sentences")
-    print(f"EN cleaned words: {sum(len(t.split()) for _, t in en_result.paragraphs)}")
-    print(f"TR cleaned words: {sum(len(t.split()) for _, t in tr_result.paragraphs)}")
+    print(f"EN cleaned words: {sum(word_count(t) for _, t in en_result.paragraphs)}")
+    print(f"TR cleaned words: {sum(word_count(t) for _, t in tr_result.paragraphs)}")
     print(f"Cleaning log: {len(en_result.log) + len(tr_result.log)} automatic fixes/drops logged to {log_path}")
     print(f"Wrote {INTERIM_DIR / 'akt6e_en_sentences.csv'}")
     print(f"Wrote {INTERIM_DIR / 'akt6e_tr_sentences.csv'}")

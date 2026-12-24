@@ -49,7 +49,9 @@ def extract_intro(pdf_path: Path = PDF_PATH) -> tuple[list[tuple[int, str]], lis
 if __name__ == "__main__":
     en_pages, tr_pages = extract_intro()
     print(f"Extracted {len(en_pages)} EN pages, {len(tr_pages)} TR pages")
-    en_words = sum(len(t.split()) for _, t in en_pages)
-    tr_words = sum(len(t.split()) for _, t in tr_pages)
+    from ftmt.akt.words import word_count
+
+    en_words = sum(word_count(t) for _, t in en_pages)
+    tr_words = sum(word_count(t) for _, t in tr_pages)
     print(f"EN words (raw, incl. headers/footnotes/tables): {en_words}")
     print(f"TR words (raw, incl. headers/footnotes/tables): {tr_words}")

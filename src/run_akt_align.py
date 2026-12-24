@@ -1,9 +1,9 @@
-"""Phase 2 step: align AKT 6e EN/TR sentences (paragraph pass, then
-sentence pass within each matched paragraph group), and write a
-stratified ~100-pair pilot review CSV for the user to verify.
+"""Phase 2 step: align AKT 6e EN/TR sentences in one monotonic pass
+over the whole introduction, and write a stratified ~100-pair pilot
+review CSV for the user to verify.
 
 Usage:
-    .venv/bin/python src/run_akt_align.py
+    .venv/bin/python src/run_akt_align.py [--skip-pilot]
 """
 from __future__ import annotations
 
@@ -15,8 +15,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from ftmt.akt.align import AlignedGroup, embed, monotonic_align
+import numpy as np
+
+from ftmt.akt.align import AlignedGroup, chance_baseline, embed, monotonic_align
 from ftmt.akt.sentences import Sentence
+from ftmt.akt.words import word_count
 
 INTERIM_DIR = Path(__file__).parent.parent / "data" / "interim"
 REVIEW_DIR = Path(__file__).parent.parent / "data" / "review"
@@ -51,62 +54,49 @@ def main() -> None:
     tr_sents = load_sentences(INTERIM_DIR / "akt6e_tr_sentences.csv")
     print(f"Loaded {len(en_sents)} EN sentences, {len(tr_sents)} TR sentences")
 
-    en_para_groups = paragraph_groups(en_sents)
-    tr_para_groups = paragraph_groups(tr_sents)
-    print(f"EN paragraphs: {len(en_para_groups)}, TR paragraphs: {len(tr_para_groups)}")
+    print("Embedding sentences...")
+    en_embs = embed([s.text for s in en_sents])
+    tr_embs = embed([s.text for s in tr_sents])
+    en_words = [word_count(s.text) for s in en_sents]
+    tr_words = [word_count(s.text) for s in tr_sents]
 
-    # Paragraph-level embeddings: mean of each paragraph's sentence embeddings.
-    print("Embedding sentences for paragraph-level alignment...")
-    en_sent_embs_for_para = embed([en_sents[i].text for i in range(len(en_sents))])
-    tr_sent_embs_for_para = embed([tr_sents[i].text for i in range(len(tr_sents))])
+    baseline = chance_baseline(en_embs, tr_embs, en_words, tr_words)
+    print(f"Chance baseline (sentence): {baseline:.3f}")
 
-    import numpy as np
-
-    en_para_embs = np.stack(
-        [en_sent_embs_for_para[idxs].mean(axis=0) for idxs in en_para_groups]
-    )
-    en_para_embs /= np.linalg.norm(en_para_embs, axis=1, keepdims=True)
-    tr_para_embs = np.stack(
-        [tr_sent_embs_for_para[idxs].mean(axis=0) for idxs in tr_para_groups]
-    )
-    tr_para_embs /= np.linalg.norm(tr_para_embs, axis=1, keepdims=True)
-
-    print("Aligning paragraphs...")
-    para_alignment = monotonic_align(en_para_embs, tr_para_embs, max_merge=3)
-    n_unmatched_para = sum(1 for g in para_alignment if g.alignment_type == "unmatched")
-    matched_para_alignment = [g for g in para_alignment if g.alignment_type != "unmatched"]
-    print(
-        f"Paragraph alignment: {len(para_alignment)} groups total, "
-        f"{n_unmatched_para} unmatched (dropped), {len(matched_para_alignment)} usable"
-    )
-    low_conf_para = [g for g in matched_para_alignment if g.confidence < 0.5]
-    print(f"  {len(low_conf_para)} matched paragraph groups with confidence < 0.5 (weak match)")
-
-    # Sentence-level alignment within each matched paragraph group.
-    all_sentence_groups: list[tuple[AlignedGroup, list[int], list[int]]] = []  # (group, en_sent_idx, tr_sent_idx)
-    for para_group in matched_para_alignment:
-        en_sent_idx: list[int] = []
-        for p_idx in para_group.en_indices:
-            en_sent_idx.extend(en_para_groups[p_idx])
-        tr_sent_idx: list[int] = []
-        for p_idx in para_group.tr_indices:
-            tr_sent_idx.extend(tr_para_groups[p_idx])
-
-        en_local_embs = en_sent_embs_for_para[en_sent_idx]
-        tr_local_embs = tr_sent_embs_for_para[tr_sent_idx]
-        sent_alignment = monotonic_align(en_local_embs, tr_local_embs, max_merge=2)
-        for sg in sent_alignment:
-            if sg.alignment_type == "unmatched":
-                continue  # a sentence with no counterpart within this paragraph group -- not a pair
-            global_en = [en_sent_idx[k] for k in sg.en_indices]
-            global_tr = [tr_sent_idx[k] for k in sg.tr_indices]
-            all_sentence_groups.append((sg, global_en, global_tr))
-
-    print(f"Sentence-level alignment: {len(all_sentence_groups)} pairs total")
+    print("Aligning all sentences in one pass...")
+    alignment = monotonic_align(en_embs, tr_embs, en_words, tr_words, baseline, max_merge=2)
+    all_sentence_groups = [(g, g.en_indices, g.tr_indices) for g in alignment if g.alignment_type != "unmatched"]
+    n_un_en = sum(len(g.en_indices) for g in alignment if g.alignment_type == "unmatched")
+    n_un_tr = sum(len(g.tr_indices) for g in alignment if g.alignment_type == "unmatched")
+    print(f"Pairs: {len(all_sentence_groups)}; unmatched sentences: EN {n_un_en}, TR {n_un_tr}")
     from collections import Counter
 
     type_counts = Counter(sg.alignment_type for sg, _, _ in all_sentence_groups)
     print(f"Alignment types: {dict(type_counts)}")
+
+    # Paragraph map derived from the sentence pairs (for review only):
+    # which TR paragraphs each EN paragraph's sentences were paired into.
+    para_map: dict[int, list] = defaultdict(lambda: [set(), []])
+    for sg, en_idx, tr_idx in all_sentence_groups:
+        for k in en_idx:
+            entry = para_map[en_sents[k].paragraph_index]
+            entry[0].update(tr_sents[m].paragraph_index for m in tr_idx)
+            entry[1].append(sg.confidence)
+    para_path = INTERIM_DIR / "akt6e_paragraph_map.csv"
+    with open(para_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["en_paragraph", "tr_paragraphs", "n_pairs", "mean_confidence", "english_start", "turkish_start"])
+        en_paras = paragraph_groups(en_sents)
+        tr_first = {}
+        for s in tr_sents:
+            tr_first.setdefault(s.paragraph_index, s.text)
+        for p_idx in sorted({s.paragraph_index for s in en_sents}):
+            trs, confs = para_map.get(p_idx, [set(), []])
+            first_en = next(s.text for s in en_sents if s.paragraph_index == p_idx)
+            first_tr = tr_first[min(trs)] if trs else ""
+            writer.writerow([p_idx, ",".join(map(str, sorted(trs))), len(confs),
+                             round(float(np.mean(confs)), 4) if confs else "", first_en, first_tr])
+    print(f"Wrote paragraph map to {para_path}")
 
     # Build full candidate pair table.
     rows = []
@@ -115,7 +105,8 @@ def main() -> None:
         tr_text = " ".join(tr_sents[k].text for k in tr_idx)
         en_pages = sorted(set(en_sents[k].page for k in en_idx))
         tr_pages = sorted(set(tr_sents[k].page for k in tr_idx))
-        length_bucket = "short" if len(en_text.split()) < 10 else ("long" if len(en_text.split()) > 30 else "medium")
+        n_en_words = word_count(en_text)
+        length_bucket = "short" if n_en_words < 10 else ("long" if n_en_words > 30 else "medium")
         has_name = any(
             w[0].isupper() for w in (en_text + " " + tr_text).split() if len(w) > 2
         )  # rough heuristic, refined only for stratification sampling below
@@ -142,6 +133,10 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(rows)
     print(f"Wrote all {len(rows)} candidate pairs to {full_path}")
+
+    if "--skip-pilot" in sys.argv:
+        print("--skip-pilot: pilot review CSV left unchanged")
+        return
 
     # Stratified pilot sample (~100 pairs): spread across intro
     # thirds (by EN page), length buckets, with/without names.
