@@ -1,0 +1,199 @@
+"""Score translations and build the results table (docs/model_scoring_rubric.md).
+
+Reads data/outputs/translations/{set}/{model}_{direction}.csv and
+results/speed_memory.csv. General and archaeology sets are scored and
+reported separately, never averaged.
+
+Writes (no book text in these):
+  results/scores.csv             raw chrF++/BLEU + secondary scores, failure counts
+  results/bootstrap.csv          paired bootstrap: top model vs each other model
+  results/results_table.md       the rubric's results table + verdicts
+Writes (git-ignored, contains book text):
+  data/outputs/worst_translations.csv   lowest sentence chrF++ per model/set/direction
+
+Usage:
+    .venv/bin/python src/run_score.py
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from ftmt.eval_data import DIRECTIONS, SETS
+from ftmt.models import DISPLAY_NAME, LOCAL_MODELS
+from ftmt.scoring import (
+    bleu_metric, chrf_metric, corpus_score, corpus_stats, fold_diacritics_and_names,
+    names_folded_count, normalize_numbers, paired_bootstrap, paired_bootstrap_mean, score_from_stats, sentence_chrf,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+TRANS = ROOT / "data" / "outputs" / "translations"
+COMET_DIR = ROOT / "data" / "outputs" / "comet"  # from src/run_comet.py (.venv-comet)
+RESULTS = ROOT / "results"
+SET_LABEL = {"general": "General (FLORES-200 devtest)", "archaeology": "Archaeology (AKT 6e)"}
+
+
+def load_runs(models: list[str]) -> dict:
+    runs = {}
+    for s in SETS:
+        for key in models:
+            _, directions = LOCAL_MODELS[key]
+            for d in directions:
+                p = TRANS / s / f"{key}_{d}.csv"
+                if not p.exists():
+                    raise SystemExit(f"missing {p}; run src/run_translate_eval.py first")
+                df = pd.read_csv(p, dtype={"translation": str}, keep_default_na=False)
+                df["failed"] = df["failed"].astype(str).str.lower() == "true"
+                runs[(s, d, key)] = df
+    return runs
+
+
+def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--models", nargs="*", default=list(LOCAL_MODELS),
+                    help="score only these models (partial report; default all)")
+    args = ap.parse_args()
+    partial = set(args.models) != set(LOCAL_MODELS)
+    runs = load_runs(args.models)
+    speed = pd.read_csv(RESULTS / "speed_memory.csv")
+    chrf, bleu = chrf_metric(), bleu_metric()
+
+    score_rows, boot_rows, worst_rows = [], [], []
+    for (s, d, key), df in runs.items():
+        hyps, refs = df["translation"].tolist(), df["reference"].tolist()
+        src = df["source"].tolist()
+        n_empty = sum(1 for h in hyps if not h.strip())
+        ratio = [len(h) / max(len(x), 1) for h, x in zip(hyps, src)]
+        nh = [normalize_numbers(h) for h in hyps]
+        nr = [normalize_numbers(r) for r in refs]
+        fh = [fold_diacritics_and_names(h) for h in hyps]
+        fr = [fold_diacritics_and_names(r) for r in refs]
+        score_rows.append({
+            "set": s, "direction": d, "model": key, "model_name": DISPLAY_NAME[key],
+            "model_id": LOCAL_MODELS[key][0].model_id, "n": len(df),
+            "chrfpp": corpus_score(chrf, hyps, refs), "bleu": corpus_score(bleu, hyps, refs),
+            "chrfpp_numbers_normalized": corpus_score(chrf, nh, nr),
+            "chrfpp_diacritics_names_folded": corpus_score(chrf, fh, fr),
+            "failed": int(df["failed"].sum()), "empty": n_empty,
+            "very_short_outputs": sum(r < 0.3 for r in ratio),
+            "very_long_outputs": sum(r > 3.0 for r in ratio),
+        })
+        sc = sentence_chrf(hyps, refs)
+        tmp = df.assign(sentence_chrfpp=sc, set=s, direction=d, model=key).nsmallest(5, "sentence_chrfpp")
+        worst_rows.append(tmp)
+
+    scores = pd.DataFrame(score_rows)
+    # COMET (supporting): system score = mean segment score, shown x100
+    comet_seg = {}
+    for (s, d, key), df in runs.items():
+        p = COMET_DIR / s / f"{key}_{d}.csv"
+        if p.exists():
+            c = pd.read_csv(p)
+            assert c["id"].tolist() == df["id"].tolist(), p
+            comet_seg[(s, d, key)] = c["comet"].to_numpy() * 100
+    has_comet = len(comet_seg) == len(runs)
+    scores["comet"] = [comet_seg[(s, d, m)].mean() if has_comet else float("nan")
+                       for s, d, m in zip(scores.set, scores.direction, scores.model)]
+    sp = speed.set_index(["model", "direction"])
+    scores["sec_per_sentence"] = [sp.loc[(m, d), "seconds_per_sentence"] for m, d in zip(scores.model, scores.direction)]
+    scores["peak_memory_gb"] = [sp.loc[(m, d), "peak_memory_footprint_gb"] for m, d in zip(scores.model, scores.direction)]
+
+    # verdicts per set x direction
+    verdicts = {}
+    for s in SETS:
+        for d in DIRECTIONS:
+            grp = scores[(scores.set == s) & (scores.direction == d)].sort_values("chrfpp", ascending=False)
+            top = grp.iloc[0]["model"]
+            ref_df = runs[(s, d, top)]
+            refs = ref_df["reference"].tolist()
+            st_c = {m: corpus_stats(chrf, runs[(s, d, m)]["translation"].tolist(), refs) for m in grp.model}
+            st_b = {m: corpus_stats(bleu, runs[(s, d, m)]["translation"].tolist(), refs) for m in grp.model}
+            # sanity: stats-based score equals sacrebleu corpus score
+            assert abs(score_from_stats(chrf, st_c[top]) - grp.iloc[0]["chrfpp"]) < 1e-6
+            not_separated = []
+            for m in grp.model[1:]:
+                bc = paired_bootstrap(chrf, st_c[top], st_c[m])
+                bb = paired_bootstrap(bleu, st_b[top], st_b[m])
+                bm = (paired_bootstrap_mean(comet_seg[(s, d, top)], comet_seg[(s, d, m)]) if has_comet
+                      else {"diff": float("nan"), "ci_low": float("nan"), "ci_high": float("nan")})
+                sep = bc["ci_low"] > 0
+                if not sep:
+                    not_separated.append(m)
+                boot_rows.append({
+                    "set": s, "direction": d, "top_model": top, "other_model": m,
+                    "chrfpp_diff": bc["diff"], "chrfpp_ci_low": bc["ci_low"], "chrfpp_ci_high": bc["ci_high"],
+                    "bleu_diff": bb["diff"], "bleu_ci_low": bb["ci_low"], "bleu_ci_high": bb["ci_high"],
+                    "comet_diff": bm["diff"], "comet_ci_low": bm["ci_low"], "comet_ci_high": bm["ci_high"],
+                    "comet_separated": bm["ci_low"] > 0 if has_comet else None,
+                    "separated": sep,
+                })
+                verdicts[(s, d, m)] = "not separable from top" if not sep else "below top"
+            if not_separated:
+                verdicts[(s, d, top)] = "top, no clear winner"
+            else:
+                verdicts[(s, d, top)] = "winner"
+            bleu_order = grp.sort_values("bleu", ascending=False).model.tolist()
+            verdicts[(s, d, "_bleu_same")] = bleu_order == grp.model.tolist()
+            verdicts[(s, d, "_bleu_top")] = bleu_order[0]
+            comet_order = grp.sort_values("comet", ascending=False).model.tolist()
+            verdicts[(s, d, "_comet_same")] = comet_order == grp.model.tolist()
+            verdicts[(s, d, "_comet_order")] = comet_order
+    scores["verdict"] = [verdicts[(s, d, m)] for s, d, m in zip(scores.set, scores.direction, scores.model)]
+    scores = scores.sort_values(["set", "direction", "chrfpp"], ascending=[False, False, False])
+    # partial reports go to git-ignored data/outputs/partial_* so results/ only ever holds the full run
+    out_dir = ROOT / "data" / "outputs"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    prefix = "partial_" if partial else ""
+    res_dir = out_dir if partial else RESULTS
+    scores.round(2).to_csv(res_dir / f"{prefix}scores.csv", index=False)
+    pd.DataFrame(boot_rows).round(2).to_csv(res_dir / f"{prefix}bootstrap.csv", index=False)
+    pd.concat(worst_rows).to_csv(out_dir / f"{prefix}worst_translations.csv", index=False)
+
+    lines = ["# Results (local models)" + (" -- PARTIAL: " + ", ".join(args.models) if partial else ""), "",
+             "Raw scores. chrF++ decides the winner; BLEU and COMET are supporting. " + ("COMET = Unbabel/wmt22-comet-da, mean segment score x100." if has_comet else "COMET not run.") + " Google not run in this round.",
+             "Speed: seconds per sentence, cache off, same 50 FLORES devtest sentences, "
+             f"{speed['machine'].iloc[0]}, {speed['date'].iloc[0]}. Peak memory = process peak memory footprint (incl. GPU/MPS, incl. loading).",
+             "", "| Set | Direction | Model | chrF++ | BLEU | COMET | Sec/sentence | Peak memory | Verdict |",
+             "|---|---|---|---|---|---|---|---|---|"]
+    for r in scores.itertuples():
+        lines.append(f"| {SET_LABEL[r.set]} | {r.direction} | {r.model_name} | {r.chrfpp:.1f} | {r.bleu:.1f} | " + (f"{r.comet:.1f}" if has_comet else "-") + " | "
+                     f"{r.sec_per_sentence:.2f} | {r.peak_memory_gb:.1f} GB | {r.verdict} |")
+    lines += ["", "## Ranking agreement (BLEU and COMET vs chrF++)"]
+    for s in SETS:
+        for d in DIRECTIONS:
+            same = verdicts[(s, d, "_bleu_same")]
+            lines.append(f"- {SET_LABEL[s]}, {d}: " + ("BLEU ranks the models the same way." if same else
+                         f"BLEU ranks them differently (BLEU top: {DISPLAY_NAME[verdicts[(s, d, '_bleu_top')]]})."))
+            if has_comet:
+                same_c = verdicts[(s, d, "_comet_same")]
+                order = " > ".join(DISPLAY_NAME[m] for m in verdicts[(s, d, "_comet_order")])
+                lines.append(f"- {SET_LABEL[s]}, {d}: " + ("COMET ranks the models the same way." if same_c else
+                             f"COMET ranks them differently ({order})."))
+    lines += ["", "## Secondary scores (chrF++, not the main result)",
+              f"Name equivalences applied: {names_folded_count()} (only user-approved entries in config/name_equivalences.csv).", "",
+              "| Set | Direction | Model | Raw | Numbers normalized | Diacritics/names folded |", "|---|---|---|---|---|---|"]
+    for r in scores.itertuples():
+        lines.append(f"| {SET_LABEL[r.set]} | {r.direction} | {r.model_name} | {r.chrfpp:.1f} | "
+                     f"{r.chrfpp_numbers_normalized:.1f} | {r.chrfpp_diacritics_names_folded:.1f} |")
+    lines += ["", "## Notes",
+              "- The archaeology set is one author, one book and one type of writing (98 verified pairs).",
+              "- Turkish was translated from English in both sets.",
+              "- Helsinki tc-big is two separate checkpoints (tr-en and en-tr); opus-mt-tr-en is tr-en only.",
+              "- Paired bootstrap: 1,000 resamples, seed 42, 95% range of (top − other); details in results/bootstrap.csv."]
+    if partial:
+        print("(partial run: files not written to results/)")
+        print("\n".join(lines))
+        return
+    (RESULTS / "results_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines))
+    print()
+    print(scores[["set", "direction", "model", "failed", "empty", "very_short_outputs", "very_long_outputs"]].to_string(index=False))
+
+
+if __name__ == "__main__":
+    main()

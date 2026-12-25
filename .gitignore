@@ -227,3 +227,6 @@ data/cache/*.json
 *.key
 credentials*.json
 .env
+
+# Separate COMET environment
+.venv-comet/
