@@ -106,7 +106,25 @@ Larsen, Kültepe Tabletleri VI-e, vol. 5, TTK Ankara 2021, 460 pp, text layer (A
     6. Side effect of the new join: three TR p.78 table cells survive as one paragraph (unmatched, in no pair, but junk in the sentence file).
     7. OCR errors stay in the text by design (digit/O, split digits, garbled transliterations); fix in the corrected_ columns.
   - Pilot IDs from before this rework refer to the old candidate list; old pilot kept as a copy in `data/review/`, pilot regenerated from the 397 new pairs.
-- **Next**: user reviews/corrects the regenerated pilot before scaling toward ~300 verified pairs. No model settings were touched in any of these rounds.
+- Pilot review done by the user (2026-12-24): 98 of 100 pairs verified (0148 and 0386 rejected) -> `data/processed/test_set.csv` (`make test-set`, 29 TR / 23 EN sides use the user's corrections). This is the archaeology test set for now (~300 target deferred).
+
+## Scoring rubric — APPROVED (2026-12-24)
+- `docs/model_scoring_rubric.md` is the approved scoring standard, including speed (seconds/sentence, cache off, same 50 sentences for every model) and peak memory as trade-off columns (not quality). Follow it for every results table.
+
+## Phase 3 status (2026-12-24) — local-model evaluation
+- Code: `src/ftmt/models.py` (local model list, settings identical to Phase 1), `src/ftmt/eval_data.py`, `src/ftmt/scoring.py`, `src/run_translate_eval.py` (resumable via SQLite cache + per-run CSV), `src/run_speed_test.py`, `src/run_score.py`, `Makefile` (`make eval`).
+- Translations in `data/outputs/` (git-ignored; contain book text). Scores/tables in `results/` (no book text).
+- Google not run in this round (no text sent to any outside service).
+- COMET (Unbabel/wmt22-comet-da, supporting only): separate env `.venv-comet` from `requirements-comet.txt` (unbabel-comet 2.2.7 needs transformers 4.x / numpy 1.x; setuptools pinned 80.9.0 for pkg_resources). `src/run_comet.py` scores the saved translations offline (no re-translation); 7,770 segments = 7 runs x (1,012 + 98). MPS and CPU scores identical on a 48-segment check. `run_score.py` picks the scores up automatically; same paired bootstrap (mean segment score).
+- Run note: one long process for all models grew to 13 GB and the Mac swapped heavily (other apps open too); restarted MADLAD alone in a fresh process from the cache. **Run each model in its own process** (`--models KEY`). Speed/memory numbers come only from `run_speed_test.py` (fresh process per model, cache off), not from the long run.
+- Results (raw chrF++; `results/results_table.md`, `results/bootstrap.csv`):
+  - General tr-en: MADLAD 62.5, tc-big 62.2, NLLB 60.4, opus-mt-tr-en 57.1 -> no clear winner (MADLAD vs tc-big not separated).
+  - General en-tr: tc-big 59.5, MADLAD 57.1, NLLB 53.0 -> **tc-big winner**.
+  - Archaeology tr-en: MADLAD 57.3, tc-big 57.2, NLLB 56.9, opus-mt-tr-en 53.2 -> no clear winner (top three not separated; BLEU puts tc-big first).
+  - Archaeology en-tr: tc-big 53.2, MADLAD 51.9, NLLB 48.2 -> no clear winner (tc-big vs MADLAD not separated; tc-big beats NLLB).
+  - Speed (s/sentence) / peak memory: opus-mt-tr-en 0.26 / 2.0 GB; tc-big 0.37-0.38 / 1.6 GB; NLLB 1.5-1.6 / 6.2 GB; MADLAD 4.8-5.0 / 9.6 GB (Apple M3, 16 GB).
+  - COMET (x100) agrees with chrF++ on the top model for tr-en in both sets (MADLAD) and, unlike chrF++, separates MADLAD from the others there. For en-tr COMET puts MADLAD first (general 89.9 vs tc-big 88.9, separated the other way; archaeology 84.6 vs 83.3, not separated) -- chrF++ still decides, so verdicts unchanged.
+  - No failed or empty translations. A few degenerate outputs kept and scored as-is: MADLAD 3 with a junk "footnote-letter" tail + word loops, NLLB 1 word loop (all hit the 512-token limit).
 
 ## Open questions for the user
 1. OK to send AKT 6e evaluation sentences to Google official API? Is it inside Everything_OA?
@@ -115,4 +133,4 @@ Larsen, Kültepe Tabletleri VI-e, vol. 5, TTK Ankara 2021, 460 pp, text layer (A
 4. Is the starter notebook's author OK with copying? (Until yes: reimplement ideas, don't copy code.)
 
 ## Status
-- Plan approved 2026-10-27. Current phase: 2 (evaluation data; AKT pilot review pending). Google Cloud setup deferred.
+- Plan approved 2026-10-27. Current phase: 3 (evaluation: local models scored on FLORES devtest + 98 verified AKT pairs; awaiting user review). Phase 2 done (pilot verified). Scoring rubric approved. Google Cloud setup deferred.

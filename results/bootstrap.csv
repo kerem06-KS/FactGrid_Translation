@@ -1,0 +1,11 @@
+set,direction,top_model,other_model,chrfpp_diff,chrfpp_ci_low,chrfpp_ci_high,bleu_diff,bleu_ci_low,bleu_ci_high,comet_diff,comet_ci_low,comet_ci_high,comet_separated,separated
+general,tr-en,madlad400_3b,helsinki_tc_big,0.26,-0.43,0.93,1.56,-0.08,2.48,0.86,0.6,1.1,True,False
+general,tr-en,madlad400_3b,nllb_600m,2.05,1.36,2.73,2.38,0.73,3.18,1.38,1.09,1.66,True,True
+general,tr-en,madlad400_3b,helsinki_tr_en,5.37,4.59,6.13,7.53,5.78,8.48,2.45,2.15,2.73,True,True
+general,en-tr,helsinki_tc_big_en_tr,madlad400_3b,2.37,1.69,3.07,4.71,2.89,6.79,-0.97,-1.36,-0.58,False,True
+general,en-tr,helsinki_tc_big_en_tr,nllb_600m,6.44,5.74,7.17,7.73,6.63,8.78,1.43,1.05,1.85,True,True
+archaeology,tr-en,madlad400_3b,helsinki_tc_big,0.05,-1.75,1.86,-0.41,-2.66,2.12,0.9,0.13,1.64,True,False
+archaeology,tr-en,madlad400_3b,nllb_600m,0.35,-2.22,2.55,-0.21,-3.14,2.42,0.9,0.1,1.68,True,False
+archaeology,tr-en,madlad400_3b,helsinki_tr_en,4.04,1.93,6.2,4.86,1.95,7.62,2.66,1.8,3.43,True,True
+archaeology,en-tr,helsinki_tc_big_en_tr,madlad400_3b,1.27,-1.03,3.75,5.65,0.81,11.71,-1.38,-3.26,0.62,False,False
+archaeology,en-tr,helsinki_tc_big_en_tr,nllb_600m,4.93,3.02,6.96,6.72,4.27,9.26,0.35,-1.08,1.75,False,True
