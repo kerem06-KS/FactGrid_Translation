@@ -100,8 +100,17 @@ def main() -> None:
     scores["comet"] = [comet_seg[(s, d, m)].mean() if has_comet else float("nan")
                        for s, d, m in zip(scores.set, scores.direction, scores.model)]
     sp = speed.set_index(["model", "direction"])
-    scores["sec_per_sentence"] = [sp.loc[(m, d), "seconds_per_sentence"] for m, d in zip(scores.model, scores.direction)]
-    scores["peak_memory_gb"] = [sp.loc[(m, d), "peak_memory_footprint_gb"] for m, d in zip(scores.model, scores.direction)]
+    for col in ["batch_size", "n_repeats",
+                "seconds_per_sentence_median", "seconds_per_sentence_min", "seconds_per_sentence_max",
+                "peak_memory_gb_median", "peak_memory_gb_min", "peak_memory_gb_max"]:
+        scores[col] = [sp.loc[(m, d), col] for m, d in zip(scores.model, scores.direction)]
+
+    # sacrebleu metric signatures (exact metric configuration + version)
+    signatures = pd.DataFrame([
+        {"metric": "chrF++", "signature": str(chrf.get_signature())},
+        {"metric": "BLEU", "signature": str(bleu.get_signature())},
+    ])
+    versions = pd.read_csv(RESULTS / "model_versions.csv")
 
     # verdicts per set x direction
     verdicts = {}
@@ -156,13 +165,15 @@ def main() -> None:
 
     lines = ["# Results (local models)" + (" -- PARTIAL: " + ", ".join(args.models) if partial else ""), "",
              "Raw scores. chrF++ decides the winner; BLEU and COMET are supporting. " + ("COMET = Unbabel/wmt22-comet-da, mean segment score x100." if has_comet else "COMET not run.") + " Google not run in this round.",
-             "Speed: seconds per sentence, cache off, same 50 FLORES devtest sentences, "
-             f"{speed['machine'].iloc[0]}, {speed['date'].iloc[0]}. Peak memory = process peak memory footprint (incl. GPU/MPS, incl. loading).",
-             "", "| Set | Direction | Model | chrF++ | BLEU | COMET | Sec/sentence | Peak memory | Verdict |",
-             "|---|---|---|---|---|---|---|---|---|"]
+             f"Speed: seconds per sentence, cache off, same 50 FLORES devtest sentences, median of {int(speed['n_repeats'].min())} runs [min-max], "
+             f"each run a fresh process with one model at a time, {speed['machine'].iloc[0]}, {speed['date'].iloc[0]}. "
+             "Batch = sentences per batch (unchanged from Phase 1). Peak memory = process peak memory footprint (incl. GPU/MPS, incl. loading), median [min-max].",
+             "", "| Set | Direction | Model | chrF++ | BLEU | COMET | Sec/sentence | Batch | Peak memory | Verdict |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
     for r in scores.itertuples():
         lines.append(f"| {SET_LABEL[r.set]} | {r.direction} | {r.model_name} | {r.chrfpp:.1f} | {r.bleu:.1f} | " + (f"{r.comet:.1f}" if has_comet else "-") + " | "
-                     f"{r.sec_per_sentence:.2f} | {r.peak_memory_gb:.1f} GB | {r.verdict} |")
+                     f"{r.seconds_per_sentence_median:.2f} [{r.seconds_per_sentence_min:.2f}-{r.seconds_per_sentence_max:.2f}] | {int(r.batch_size)} | "
+                     f"{r.peak_memory_gb_median:.1f} GB [{r.peak_memory_gb_min:.1f}-{r.peak_memory_gb_max:.1f}] | {r.verdict} |")
     lines += ["", "## Ranking agreement (BLEU and COMET vs chrF++)"]
     for s in SETS:
         for d in DIRECTIONS:
@@ -185,10 +196,18 @@ def main() -> None:
               "- Turkish was translated from English in both sets.",
               "- Helsinki tc-big is two separate checkpoints (tr-en and en-tr); opus-mt-tr-en is tr-en only.",
               "- Paired bootstrap: 1,000 resamples, seed 42, 95% range of (top − other); details in results/bootstrap.csv."]
+    lines += ["", "## Metric signatures (sacrebleu)"] + [f"- {r.metric}: `{r.signature}`" for r in signatures.itertuples()]
+    lines += ["- COMET: Unbabel/wmt22-comet-da (revision below), unbabel-comet 2.2.7, mean segment score x100."]
+    lines += ["", "## Model versions (Hugging Face commit hashes; results/model_versions.csv)",
+              "| Model | Model ID | Config/tokenizer revision | Weights revision |", "|---|---|---|---|"]
+    for v in versions.itertuples():
+        wref = "" if v.weights_ref == "main" else f" ({v.weights_ref}, safetensors conversion; tensors identical to main's .bin)"
+        lines.append(f"| {v.model} | {v.model_id} | `{v.config_tokenizer_revision}` | `{v.weights_revision}`{wref} |")
     if partial:
         print("(partial run: files not written to results/)")
         print("\n".join(lines))
         return
+    signatures.to_csv(RESULTS / "metric_signatures.csv", index=False)
     (RESULTS / "results_table.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
     print()

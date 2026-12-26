@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: akt-clean akt-align test-set translate speed comet-env comet score eval
+.PHONY: akt-clean akt-align test-set translate speed versions comet-env comet score eval
 
 akt-clean:
 	$(PY) src/run_akt_extract_clean.py
@@ -16,9 +16,13 @@ test-set:
 translate:
 	$(PY) src/run_translate_eval.py
 
-# Speed (cache off, same 50 sentences) and peak memory -> results/speed_memory.csv
+# Speed (cache off, same 50 sentences, 3 runs, one model at a time) and peak memory -> results/speed_memory*.csv
 speed:
-	$(PY) src/run_speed_test.py
+	$(PY) src/run_speed_test.py --repeats 3
+
+# HF commit hashes of every model, from the local cache -> results/model_versions.csv
+versions:
+	HF_HUB_OFFLINE=1 $(PY) src/record_versions.py
 
 # COMET in its own env (pinned; does not touch .venv). Scores saved translations offline.
 comet-env:
@@ -31,4 +35,4 @@ comet:
 score:
 	$(PY) src/run_score.py
 
-eval: test-set translate speed comet score
+eval: test-set translate speed versions comet score

@@ -9,15 +9,21 @@ includes model loading). Seconds/sentence = wall time to translate the 50
 sentences after loading and one untimed warm-up sentence from the FLORES
 dev split, divided by 50. Same batch sizes as the main run.
 
+Repeated --repeats times (default 3) in rounds (all models once, then
+again), always one model process at a time, offline (HF_HUB_OFFLINE=1).
+Swap in use before each run is recorded, since heavy swapping slows models.
+Reports median and range (min-max) per model and direction.
+
 Usage:
-    .venv/bin/python src/run_speed_test.py            # all models
+    .venv/bin/python src/run_speed_test.py [--repeats 3]
     .venv/bin/python src/run_speed_test.py --worker KEY   # internal
-Writes results/speed_memory.csv.
+Writes results/speed_memory.csv (summary) and results/speed_memory_runs.csv (each run).
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import platform
 import random
 import re
@@ -29,7 +35,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "results" / "speed_memory.csv"
+OUT = ROOT / "results" / "speed_memory.csv"            # summary: median and range
+RUNS_OUT = ROOT / "results" / "speed_memory_runs.csv"  # every individual run
 N_SENTENCES = 50
 SEED = 42
 
@@ -76,41 +83,74 @@ def worker(key: str) -> None:
         }), flush=True)
 
 
-def main() -> None:
+def swap_used_gb() -> float | None:
+    out = subprocess.run(["sysctl", "-n", "vm.swapusage"], capture_output=True, text=True).stdout
+    m = re.search(r"used = ([\d.]+)M", out)
+    return round(float(m.group(1)) / 1024, 2) if m else None
+
+
+def run_once(key: str, repeat: int) -> list[dict]:
+    swap_before = swap_used_gb()
+    proc = subprocess.run(
+        ["/usr/bin/time", "-l", sys.executable, __file__, "--worker", key],
+        capture_output=True, text=True, env={**os.environ, "HF_HUB_OFFLINE": "1"},
+    )
+    if proc.returncode != 0:
+        print(proc.stderr[-3000:])
+        raise SystemExit(f"{key} failed (repeat {repeat})")
+    m = re.search(r"(\d+)\s+peak memory footprint", proc.stderr)
+    r = re.search(r"(\d+)\s+maximum resident set size", proc.stderr)
+    rows = []
+    for line in proc.stdout.splitlines():
+        if line.startswith("RESULT "):
+            row = {"repeat": repeat, **json.loads(line[7:])}
+            row["peak_memory_footprint_gb"] = round(int(m.group(1)) / 1e9, 2) if m else None
+            row["max_rss_gb"] = round(int(r.group(1)) / 1e9, 2) if r else None
+            row["swap_used_before_gb"] = swap_before
+            rows.append(row)
+            print(row, flush=True)
+    return rows
+
+
+def main(repeats: int) -> None:
     import pandas as pd
 
     from ftmt.models import LOCAL_MODELS
 
     rows = []
-    for key in LOCAL_MODELS:
-        proc = subprocess.run(
-            ["/usr/bin/time", "-l", sys.executable, __file__, "--worker", key],
-            capture_output=True, text=True,
-        )
-        if proc.returncode != 0:
-            print(proc.stderr[-3000:])
-            raise SystemExit(f"{key} failed")
-        m = re.search(r"(\d+)\s+peak memory footprint", proc.stderr)
-        r = re.search(r"(\d+)\s+maximum resident set size", proc.stderr)
-        peak = int(m.group(1)) if m else None
-        rss = int(r.group(1)) if r else None
-        for line in proc.stdout.splitlines():
-            if line.startswith("RESULT "):
-                row = json.loads(line[7:])
-                row["peak_memory_footprint_gb"] = round(peak / 1e9, 2) if peak else None
-                row["max_rss_gb"] = round(rss / 1e9, 2) if rss else None
-                rows.append(row)
-                print(row, flush=True)
-    df = pd.DataFrame(rows)
-    df["machine"] = f"{platform.machine()} {platform.mac_ver()[0]}"
-    df["date"] = time.strftime("%Y-%m-%d")
-    df["sentence_line_numbers"] = ",".join(map(str, sample_ids()))
-    df.to_csv(OUT, index=False)
-    print(f"Wrote {OUT}")
+    # Rounds: every model once, then again -- one model process at a time.
+    for rep in range(1, repeats + 1):
+        for key in LOCAL_MODELS:
+            rows.extend(run_once(key, rep))
+    runs = pd.DataFrame(rows)
+    runs["machine"] = f"{platform.machine()} macOS {platform.mac_ver()[0]}"
+    runs["date"] = time.strftime("%Y-%m-%d")
+    runs.to_csv(RUNS_OUT, index=False)
+
+    g = runs.groupby(["model", "model_id", "direction"], sort=False)
+    summary = g.agg(
+        n_repeats=("repeat", "count"), n_sentences=("n_sentences", "first"),
+        batch_size=("batch_size", "first"), device=("device", "first"),
+        seconds_per_sentence_median=("seconds_per_sentence", "median"),
+        seconds_per_sentence_min=("seconds_per_sentence", "min"),
+        seconds_per_sentence_max=("seconds_per_sentence", "max"),
+        peak_memory_gb_median=("peak_memory_footprint_gb", "median"),
+        peak_memory_gb_min=("peak_memory_footprint_gb", "min"),
+        peak_memory_gb_max=("peak_memory_footprint_gb", "max"),
+        swap_used_before_gb_max=("swap_used_before_gb", "max"),
+        empty_outputs_max=("empty_outputs", "max"),
+    ).reset_index()
+    summary["machine"] = runs["machine"].iloc[0]
+    summary["date"] = runs["date"].iloc[0]
+    summary["sentence_line_numbers"] = ",".join(map(str, sample_ids()))
+    summary.to_csv(OUT, index=False)
+    print(summary.drop(columns=["sentence_line_numbers"]).to_string(index=False))
+    print(f"Wrote {OUT} and {RUNS_OUT}")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--worker")
+    ap.add_argument("--repeats", type=int, default=3)
     a = ap.parse_args()
-    worker(a.worker) if a.worker else main()
+    worker(a.worker) if a.worker else main(a.repeats)
