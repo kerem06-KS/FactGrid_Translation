@@ -12,9 +12,9 @@ akt-align:
 review-batches:
 	$(PY) src/make_review_batches.py
 
-# Verified pilot -> data/processed/test_set.csv (stops unless 98 pairs)
+# Verified pilot + completed review batches -> data/processed/test_set.csv (stops unless 98 pilot + 359 total)
 test-set:
-	$(PY) src/build_test_set.py --expected 98
+	$(PY) src/build_test_set.py --expected-pilot 98 --expected 359
 
 # All local models, both sets, both directions. Resumable: rerun to continue.
 translate:
