@@ -50,6 +50,27 @@ run on the FLORES *dev* split, never the evaluation sets):
 .venv/bin/python src/run_number_masking_test.py
 ```
 
+Evaluation of the local models (test set, translations, speed, model
+versions, COMET, scores): `make eval`. Results go to `results/`.
+
+### Google baseline (official Cloud Translation API v2)
+Billed, and sends the evaluation sentences to Google, so it is not part of
+`make eval`.
+1. In the Cloud Console: enable the Cloud Translation API, create an API
+   key restricted to it, and set a budget alert and daily quota cap.
+2. Put the key in a git-ignored `.env` file:
+   `GOOGLE_TRANSLATE_API_KEY=...`
+3. Show the characters still to send (sends nothing):
+   `make google-count`
+4. Translate both sets in both directions: `make google`
+5. Score everything again: `make comet score`
+
+Every result is cached, so a rerun sends only what is missing. The script
+refuses to send once the month's total would pass 350,000 characters
+(`--budget` to change it; ledger in `data/cache/google_usage.json`).
+Network time per request goes to `results/google_network_time.csv`; it is
+not comparable to the local models' speed.
+
 ## Models compared
 Helsinki-NLP opus-mt-tr-en, Helsinki-NLP opus-mt-tc-big-tr-en /
 opus-mt-tc-big-en-tr, facebook/nllb-200-distilled-600M,

@@ -64,4 +64,5 @@ DISPLAY_NAME = {
     "helsinki_tc_big_en_tr": "Helsinki tc-big",
     "nllb_600m": "NLLB-200 600M",
     "madlad400_3b": "MADLAD-400 3B",
+    "google_cloud": "Google Translate (Cloud API v2)",  # not local; run by src/run_google_eval.py
 }

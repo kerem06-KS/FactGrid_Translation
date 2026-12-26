@@ -1,6 +1,6 @@
 PY := .venv/bin/python
 
-.PHONY: akt-clean akt-align test-set translate speed versions comet-env comet score eval
+.PHONY: akt-clean akt-align test-set translate google-count google speed versions comet-env comet score eval
 
 akt-clean:
 	$(PY) src/run_akt_extract_clean.py
@@ -15,6 +15,15 @@ test-set:
 # All local models, both sets, both directions. Resumable: rerun to continue.
 translate:
 	$(PY) src/run_translate_eval.py
+
+# Google baseline: official Cloud Translation API v2 only; key in .env (GOOGLE_TRANSLATE_API_KEY).
+# Billed and sends text to Google, so NOT part of `eval`. Cached: a rerun sends only what is missing.
+# Monthly guard 350,000 characters (data/cache/google_usage.json). Run google-count first.
+google-count:
+	$(PY) src/run_google_eval.py --count
+
+google:
+	$(PY) src/run_google_eval.py
 
 # Speed (cache off, same 50 sentences, 3 runs, one model at a time) and peak memory -> results/speed_memory*.csv
 speed:
@@ -31,7 +40,7 @@ comet-env:
 comet:
 	.venv-comet/bin/python src/run_comet.py
 
-# Scores, bootstrap, results table -> results/
+# Scores, bootstrap, results table -> results/ (includes Google if its outputs exist)
 score:
 	$(PY) src/run_score.py
 

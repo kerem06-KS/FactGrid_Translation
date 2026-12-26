@@ -1,7 +1,9 @@
 """Score translations and build the results table (docs/model_scoring_rubric.md).
 
-Reads data/outputs/translations/{set}/{model}_{direction}.csv and
-results/speed_memory.csv. General and archaeology sets are scored and
+Reads data/outputs/translations/{set}/{model}_{direction}.csv,
+results/speed_memory.csv (local models) and results/google_network_time.csv
+(Google: network round-trip time, reported separately; the rubric does not
+measure Google's speed or memory). General and archaeology sets are scored and
 reported separately, never averaged.
 
 Writes (no book text in these):
@@ -31,18 +33,33 @@ from ftmt.scoring import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+GOOGLE = "google_cloud"
+GOOGLE_ID = "Cloud Translation API v2 (Basic)"
 TRANS = ROOT / "data" / "outputs" / "translations"
 COMET_DIR = ROOT / "data" / "outputs" / "comet"  # from src/run_comet.py (.venv-comet)
 RESULTS = ROOT / "results"
 SET_LABEL = {"general": "General (FLORES-200 devtest)", "archaeology": "Archaeology (AKT 6e)"}
 
 
+def model_directions(key: str) -> tuple[str, ...]:
+    return DIRECTIONS if key == GOOGLE else LOCAL_MODELS[key][1]
+
+
+def model_id(key: str) -> str:
+    return GOOGLE_ID if key == GOOGLE else LOCAL_MODELS[key][0].model_id
+
+
+def all_models() -> list[str]:
+    """Local models plus Google when its outputs exist."""
+    google_done = all((TRANS / s / f"{GOOGLE}_{d}.csv").exists() for s in SETS for d in DIRECTIONS)
+    return list(LOCAL_MODELS) + ([GOOGLE] if google_done else [])
+
+
 def load_runs(models: list[str]) -> dict:
     runs = {}
     for s in SETS:
         for key in models:
-            _, directions = LOCAL_MODELS[key]
-            for d in directions:
+            for d in model_directions(key):
                 p = TRANS / s / f"{key}_{d}.csv"
                 if not p.exists():
                     raise SystemExit(f"missing {p}; run src/run_translate_eval.py first")
@@ -55,10 +72,12 @@ def load_runs(models: list[str]) -> dict:
 def main() -> None:
     import argparse
     ap = argparse.ArgumentParser()
-    ap.add_argument("--models", nargs="*", default=list(LOCAL_MODELS),
+    full = all_models()
+    ap.add_argument("--models", nargs="*", default=full,
                     help="score only these models (partial report; default all)")
     args = ap.parse_args()
-    partial = set(args.models) != set(LOCAL_MODELS)
+    partial = set(args.models) != set(full)
+    has_google = GOOGLE in args.models
     runs = load_runs(args.models)
     speed = pd.read_csv(RESULTS / "speed_memory.csv")
     chrf, bleu = chrf_metric(), bleu_metric()
@@ -75,7 +94,7 @@ def main() -> None:
         fr = [fold_diacritics_and_names(r) for r in refs]
         score_rows.append({
             "set": s, "direction": d, "model": key, "model_name": DISPLAY_NAME[key],
-            "model_id": LOCAL_MODELS[key][0].model_id, "n": len(df),
+            "model_id": model_id(key), "n": len(df),
             "chrfpp": corpus_score(chrf, hyps, refs), "bleu": corpus_score(bleu, hyps, refs),
             "chrfpp_numbers_normalized": corpus_score(chrf, nh, nr),
             "chrfpp_diacritics_names_folded": corpus_score(chrf, fh, fr),
@@ -103,7 +122,9 @@ def main() -> None:
     for col in ["batch_size", "n_repeats",
                 "seconds_per_sentence_median", "seconds_per_sentence_min", "seconds_per_sentence_max",
                 "peak_memory_gb_median", "peak_memory_gb_min", "peak_memory_gb_max"]:
-        scores[col] = [sp.loc[(m, d), col] for m, d in zip(scores.model, scores.direction)]
+        scores[col] = [sp.loc[(m, d), col] if (m, d) in sp.index else float("nan")
+                       for m, d in zip(scores.model, scores.direction)]
+    gnet = pd.read_csv(RESULTS / "google_network_time.csv") if has_google else None
 
     # sacrebleu metric signatures (exact metric configuration + version)
     signatures = pd.DataFrame([
@@ -163,17 +184,32 @@ def main() -> None:
     pd.DataFrame(boot_rows).round(2).to_csv(res_dir / f"{prefix}bootstrap.csv", index=False)
     pd.concat(worst_rows).to_csv(out_dir / f"{prefix}worst_translations.csv", index=False)
 
-    lines = ["# Results (local models)" + (" -- PARTIAL: " + ", ".join(args.models) if partial else ""), "",
-             "Raw scores. chrF++ decides the winner; BLEU and COMET are supporting. " + ("COMET = Unbabel/wmt22-comet-da, mean segment score x100." if has_comet else "COMET not run.") + " Google not run in this round.",
+    google_note = (f" Google = {GOOGLE_ID}, translations collected {gnet['date'].max()}; Google's speed and memory are not measured "
+                   "(rubric) -- network time is shown separately below." if has_google else " Google not run in this round.")
+    lines = ["# Results" + (" -- PARTIAL: " + ", ".join(args.models) if partial else ""), "",
+             "Raw scores. chrF++ decides the winner; BLEU and COMET are supporting. " + ("COMET = Unbabel/wmt22-comet-da, mean segment score x100." if has_comet else "COMET not run.") + google_note,
              f"Speed: seconds per sentence, cache off, same 50 FLORES devtest sentences, median of {int(speed['n_repeats'].min())} runs [min-max], "
              f"each run a fresh process with one model at a time, {speed['machine'].iloc[0]}, {speed['date'].iloc[0]}. "
              "Batch = sentences per batch (unchanged from Phase 1). Peak memory = process peak memory footprint (incl. GPU/MPS, incl. loading), median [min-max].",
              "", "| Set | Direction | Model | chrF++ | BLEU | COMET | Sec/sentence | Batch | Peak memory | Verdict |",
              "|---|---|---|---|---|---|---|---|---|---|"]
     for r in scores.itertuples():
+        if pd.isna(r.seconds_per_sentence_median):
+            speed_cells = "not measured | - | not measured"
+        else:
+            speed_cells = (f"{r.seconds_per_sentence_median:.2f} [{r.seconds_per_sentence_min:.2f}-{r.seconds_per_sentence_max:.2f}] | {int(r.batch_size)} | "
+                           f"{r.peak_memory_gb_median:.1f} GB [{r.peak_memory_gb_min:.1f}-{r.peak_memory_gb_max:.1f}]")
         lines.append(f"| {SET_LABEL[r.set]} | {r.direction} | {r.model_name} | {r.chrfpp:.1f} | {r.bleu:.1f} | " + (f"{r.comet:.1f}" if has_comet else "-") + " | "
-                     f"{r.seconds_per_sentence_median:.2f} [{r.seconds_per_sentence_min:.2f}-{r.seconds_per_sentence_max:.2f}] | {int(r.batch_size)} | "
-                     f"{r.peak_memory_gb_median:.1f} GB [{r.peak_memory_gb_min:.1f}-{r.peak_memory_gb_max:.1f}] | {r.verdict} |")
+                     f"{speed_cells} | {r.verdict} |")
+    if has_google:
+        lines += ["", "## Google network time (separate from local speed; not comparable)",
+                  "Wall-clock seconds per request, one sentence per request, measured only when the text was actually sent "
+                  "(cache hits excluded). Includes internet round trip and Google's queueing; depends on the network and the day, "
+                  f"so it is not a speed measurement in the rubric's sense. Collected {gnet['date'].max()}.", "",
+                  "| Set | Direction | Requests | Median s | Mean s | 10th-90th percentile s | Total s |", "|---|---|---|---|---|---|---|"]
+        for g in gnet.itertuples():
+            lines.append(f"| {SET_LABEL[g.set]} | {g.direction} | {g.n_requests} | {g.network_seconds_per_sentence_median:.2f} | "
+                         f"{g.network_seconds_per_sentence_mean:.2f} | {g.network_seconds_p10:.2f}-{g.network_seconds_p90:.2f} | {g.network_seconds_total:.0f} |")
     lines += ["", "## Ranking agreement (BLEU and COMET vs chrF++)"]
     for s in SETS:
         for d in DIRECTIONS:
@@ -196,6 +232,9 @@ def main() -> None:
               "- Turkish was translated from English in both sets.",
               "- Helsinki tc-big is two separate checkpoints (tr-en and en-tr); opus-mt-tr-en is tr-en only.",
               "- Paired bootstrap: 1,000 resamples, seed 42, 95% range of (top − other); details in results/bootstrap.csv."]
+    if has_google:
+        lines += [f"- Google: official {GOOGLE_ID} (REST, format=text, explicit source/target), collected {gnet['date'].max()}. "
+                  "Google does not publish a model version for v2, so the date is the only version record; a rerun on another day may differ."]
     lines += ["", "## Metric signatures (sacrebleu)"] + [f"- {r.metric}: `{r.signature}`" for r in signatures.itertuples()]
     lines += ["- COMET: Unbabel/wmt22-comet-da (revision below), unbabel-comet 2.2.7, mean segment score x100."]
     lines += ["", "## Model versions (Hugging Face commit hashes; results/model_versions.csv)",
