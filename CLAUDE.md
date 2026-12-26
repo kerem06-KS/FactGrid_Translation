@@ -40,7 +40,7 @@ Every table/chart: model × domain (general, archaeological) × direction. Extra
 - Paired bootstrap CIs for model differences; never claim significance without support; say plainly when no winner is established.
 - Alignment: LaBSE, paragraph then sentence; don't force 1-1. Review CSV has `alignment_type` (1-1, 1-2, 2-1, other); non-1-1 flagged; unresolved excluded.
 - Target ~300 verified AKT pairs (pilot ~100 first). Report actual sentence count after cleaning, before the pilot.
-- Google: free-endpoint troubleshooting capped at ~30 min active work (24h wait in background, one hotspot test, one try each of googletrans and translators). Cloud API setup at END of Phase 1; user checks with team before billing. Give user a checklist of what to verify with Google (free allowance, billing, quota) — don't assume 500k chars free. Budget guard default 350,000 chars/month (configurable); budget alert + daily quota cap; key in env var `GOOGLE_TRANSLATE_API_KEY` (git-ignored `.env`). No CAPTCHA bypass, proxies, IP rotation.
+- Google: free-endpoint troubleshooting capped at ~30 min active work (24h wait in background, one hotspot test, one try each of googletrans and translators). Cloud API setup at END of Phase 1. (2026-12-25: user set up the Cloud API and approved billing; independent project, no team check needed.) Give user a checklist of what to verify with Google (free allowance, billing, quota) — don't assume 500k chars free. Budget guard default 350,000 chars/month (configurable); budget alert + daily quota cap; key in env var `GOOGLE_TRANSLATE_API_KEY` (git-ignored `.env`). No CAPTCHA bypass, proxies, IP rotation.
 
 ## Google 429 diagnosis — RESOLVED for now (2026-10-27)
 - translate.google.com/m → 302 to google.com/sorry/ (IP blocked); translate.googleapis.com gtx endpoint (used by deep_translator and the `translators` pkg) → 429. ISP Verizon Business (AS5650); no VPN.
@@ -57,7 +57,7 @@ Every table/chart: model × domain (general, archaeological) × direction. Extra
 - FLORES-200 downloaded from Meta's tarball (dev: 997 lines, devtest: 1012 lines, en/tr line-aligned). Spot-checked 20 random devtest pairs — all correctly aligned.
 - `results/model_settings.csv` written with every model's settings + reason.
 - Old `src/test_translate.py` and `results/test_translations.csv` moved to `_to_delete/` (superseded by `run_smoke_test.py`).
-- **Remaining for Phase 1:** Google Cloud API setup (moved to end per approved change — needs user's team check-in before billing; see README checklist once written), then Phase 1 commit/push.
+- Phase 1 Google Cloud API setup: done by the user 2026-12-25 (see Phase 3 Google lines).
 
 ## AKT 6e (data/raw/akt/AKT_6e.pdf) — PDF page numbers (printed = PDF − 14)
 Larsen, Kültepe Tabletleri VI-e, vol. 5, TTK Ankara 2021, 460 pp, text layer (Adobe Paper Capture 2022).
@@ -114,7 +114,7 @@ Larsen, Kültepe Tabletleri VI-e, vol. 5, TTK Ankara 2021, 460 pp, text layer (A
 ## Phase 3 status (2026-12-24) — local-model evaluation
 - Code: `src/ftmt/models.py` (local model list, settings identical to Phase 1), `src/ftmt/eval_data.py`, `src/ftmt/scoring.py`, `src/run_translate_eval.py` (resumable via SQLite cache + per-run CSV), `src/run_speed_test.py`, `src/run_score.py`, `Makefile` (`make eval`).
 - Translations in `data/outputs/` (git-ignored; contain book text). Scores/tables in `results/` (no book text).
-- Google not run in this round (no text sent to any outside service).
+- Google: run 2026-12-25 on the official Cloud Translation API v2 (Basic) only, `src/run_google_eval.py` (`make google-count`, `make google`; billed, so not in `make eval`). The google-cloud-translate v2 client ignores API keys and demands ADC, so the script POSTs to the official REST endpoint `translation.googleapis.com/language/translate/v2` with the key in the `X-Goog-Api-Key` header (never in a URL/log; errors are redacted). format=text, explicit source/target, one sentence per request, same NFC preprocessing as local models. Every result cached (SQLite) on arrival; reruns send nothing already done. Budget guard 350,000 chars/month: check 1,602 (5 FLORES dev sentences x2 directions) + full run 298,693 = 300,295 used in 2026-12; no retries, no failures. Google exposes no model version for v2, so the collection date is the version record. Speed/memory not measured (rubric); network time per request reported separately (`results/google_network_time.csv`, median ~0.17 s).
 - COMET (Unbabel/wmt22-comet-da, supporting only): separate env `.venv-comet` from `requirements-comet.txt` (unbabel-comet 2.2.7 needs transformers 4.x / numpy 1.x; setuptools pinned 80.9.0 for pkg_resources). `src/run_comet.py` scores the saved translations offline (no re-translation); 7,770 segments = 7 runs x (1,012 + 98). MPS and CPU scores identical on a 48-segment check. `run_score.py` picks the scores up automatically; same paired bootstrap (mean segment score).
 - Run note: one long process for all models grew to 13 GB and the Mac swapped heavily (other apps open too); restarted MADLAD alone in a fresh process from the cache. **Run each model in its own process** (`--models KEY`). Speed/memory numbers come only from `run_speed_test.py` (fresh process per model, cache off), not from the long run.
 - Results (raw chrF++; `results/results_table.md`, `results/bootstrap.csv`):
@@ -125,13 +125,15 @@ Larsen, Kültepe Tabletleri VI-e, vol. 5, TTK Ankara 2021, 460 pp, text layer (A
   - Speed (s/sentence, median of 3 fresh-process runs, cache off, one model at a time; batch size) / peak memory: opus-mt-tr-en 0.27 (16) / 2.0 GB; tc-big 0.36-0.39 (16) / 1.65 GB; NLLB 1.57-1.65 (16) / 6.25 GB; MADLAD 3.98-4.42 (4) / 9.55 GB (Apple M3, 16 GB). Run-to-run range <=10%; memory identical across runs. Every run in `results/speed_memory_runs.csv` (incl. swap in use before each run, 9-11 GB from other open apps).
   - Reproducibility record: `results/model_versions.csv` (`src/record_versions.py`, reads local HF cache only) -- HF commit hashes; for opus-mt-tr-en, tc-big en-tr and NLLB the weights load from the automatic safetensors-conversion revision (refs/pr/3, /10, /45), checked tensor-identical to main's .bin. `results/metric_signatures.csv`: sacrebleu signatures for chrF++ and BLEU.
   - COMET (x100) agrees with chrF++ on the top model for tr-en in both sets (MADLAD) and, unlike chrF++, separates MADLAD from the others there. For en-tr COMET puts MADLAD first (general 89.9 vs tc-big 88.9, separated the other way; archaeology 84.6 vs 83.3, not separated) -- chrF++ still decides, so verdicts unchanged.
-  - No failed or empty translations. A few degenerate outputs kept and scored as-is: MADLAD 3 with a junk "footnote-letter" tail + word loops, NLLB 1 word loop (all hit the 512-token limit).
+  - **With Google added (2026-12-25; local numbers unchanged, verdicts now include Google):** general tr-en Google 64.5 -> **Google winner** (beats MADLAD by 2.1 [1.4, 2.8]); general en-tr tc-big 59.5, Google 59.0 -> no clear winner (tc-big vs Google not separated; tc-big beats MADLAD/NLLB); archaeology tr-en Google 59.8 -> **Google winner** (beats MADLAD by 2.5 [0.6, 4.7]); archaeology en-tr tc-big 53.2, Google 53.0, MADLAD 51.9 -> no clear winner. COMET puts Google first in all four (en-tr: separated from tc-big, i.e. opposite order to chrF++). So: tr-en Google wins both sets; en-tr tc-big ties Google -- the direction changes the picture.
+  - Google COMET segments: 4 more files (2,220), total now 9,990.
+  - No failed or empty translations (Google included). A few degenerate outputs kept and scored as-is: MADLAD 3 with a junk "footnote-letter" tail + word loops, NLLB 1 word loop (all hit the 512-token limit).
 
 ## Open questions for the user
-1. OK to send AKT 6e evaluation sentences to Google official API? Is it inside Everything_OA?
+1. ~~OK to send AKT 6e evaluation sentences to Google official API?~~ Yes (user, 2026-12-25). Still open: is it inside Everything_OA?
 2. Is Everything_OA the only reusable subset?
 3. How does TokenWorks add projects?
 4. Is the starter notebook's author OK with copying? (Until yes: reimplement ideas, don't copy code.)
 
 ## Status
-- Plan approved 2026-10-27. Current phase: 3 (evaluation: local models scored on FLORES devtest + 98 verified AKT pairs; awaiting user review). Phase 2 done (pilot verified). Scoring rubric approved. Google Cloud setup deferred.
+- Plan approved 2026-10-27. Current phase: 3 (evaluation: local models + Google Cloud API scored on FLORES devtest + 98 verified AKT pairs; awaiting user review). Phase 2 done (pilot verified). Scoring rubric approved.

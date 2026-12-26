@@ -1,15 +1,19 @@
 set,direction,model,model_name,model_id,n,chrfpp,bleu,chrfpp_numbers_normalized,chrfpp_diacritics_names_folded,failed,empty,very_short_outputs,very_long_outputs,comet,batch_size,n_repeats,seconds_per_sentence_median,seconds_per_sentence_min,seconds_per_sentence_max,peak_memory_gb_median,peak_memory_gb_min,peak_memory_gb_max,verdict
-general,tr-en,madlad400_3b,MADLAD-400 3B,google/madlad400-3b-mt,1012,62.47,39.11,62.47,62.49,0,0,0,2,89.47,4,3,3.98,3.76,4.1,9.55,9.55,9.56,"top, no clear winner"
-general,tr-en,helsinki_tc_big,Helsinki tc-big,Helsinki-NLP/opus-mt-tc-big-tr-en,1012,62.2,37.55,62.2,62.22,0,0,0,0,88.61,16,3,0.38,0.37,0.4,1.65,1.65,1.65,not separable from top
-general,tr-en,nllb_600m,NLLB-200 600M,facebook/nllb-200-distilled-600M,1012,60.41,36.73,60.42,60.43,0,0,0,1,88.08,16,3,1.57,1.55,1.61,6.25,6.25,6.25,below top
-general,tr-en,helsinki_tr_en,Helsinki opus-mt-tr-en,Helsinki-NLP/opus-mt-tr-en,1012,57.09,31.58,57.09,57.11,0,0,1,0,87.02,16,3,0.27,0.27,0.3,2.01,2.0,2.01,below top
-general,en-tr,helsinki_tc_big_en_tr,Helsinki tc-big,Helsinki-NLP/opus-mt-tc-big-en-tr,1012,59.45,31.45,59.46,60.14,0,0,0,0,88.89,16,3,0.36,0.36,0.37,1.65,1.65,1.65,winner
-general,en-tr,madlad400_3b,MADLAD-400 3B,google/madlad400-3b-mt,1012,57.08,26.74,57.1,57.86,0,0,1,2,89.86,4,3,4.42,4.25,4.5,9.55,9.55,9.56,below top
-general,en-tr,nllb_600m,NLLB-200 600M,facebook/nllb-200-distilled-600M,1012,53.01,23.72,53.03,53.77,0,0,2,0,87.45,16,3,1.65,1.61,1.68,6.25,6.25,6.25,below top
-archaeology,tr-en,madlad400_3b,MADLAD-400 3B,google/madlad400-3b-mt,98,57.25,33.31,57.25,57.32,0,0,0,0,85.33,4,3,3.98,3.76,4.1,9.55,9.55,9.56,"top, no clear winner"
-archaeology,tr-en,helsinki_tc_big,Helsinki tc-big,Helsinki-NLP/opus-mt-tc-big-tr-en,98,57.2,33.72,57.18,57.25,0,0,0,0,84.43,16,3,0.38,0.37,0.4,1.65,1.65,1.65,not separable from top
-archaeology,tr-en,nllb_600m,NLLB-200 600M,facebook/nllb-200-distilled-600M,98,56.91,33.51,56.91,56.96,0,0,0,0,84.43,16,3,1.57,1.55,1.61,6.25,6.25,6.25,not separable from top
-archaeology,tr-en,helsinki_tr_en,Helsinki opus-mt-tr-en,Helsinki-NLP/opus-mt-tr-en,98,53.21,28.45,53.21,53.23,0,0,0,0,82.68,16,3,0.27,0.27,0.3,2.01,2.0,2.01,below top
-archaeology,en-tr,helsinki_tc_big_en_tr,Helsinki tc-big,Helsinki-NLP/opus-mt-tc-big-en-tr,98,53.17,25.62,53.17,54.51,0,0,0,0,83.26,16,3,0.36,0.36,0.37,1.65,1.65,1.65,"top, no clear winner"
-archaeology,en-tr,madlad400_3b,MADLAD-400 3B,google/madlad400-3b-mt,98,51.9,19.96,51.9,53.59,0,0,0,1,84.64,4,3,4.42,4.25,4.5,9.55,9.55,9.56,not separable from top
-archaeology,en-tr,nllb_600m,NLLB-200 600M,facebook/nllb-200-distilled-600M,98,48.25,18.9,48.25,49.93,0,0,0,0,82.91,16,3,1.65,1.61,1.68,6.25,6.25,6.25,below top
+general,tr-en,google_cloud,Google Translate (Cloud API v2),Cloud Translation API v2 (Basic),1012,64.54,40.98,64.55,64.57,0,0,0,0,90.37,,,,,,,,,winner
+general,tr-en,madlad400_3b,MADLAD-400 3B,google/madlad400-3b-mt,1012,62.47,39.11,62.47,62.49,0,0,0,2,89.47,4.0,3.0,3.98,3.76,4.1,9.55,9.55,9.56,below top
+general,tr-en,helsinki_tc_big,Helsinki tc-big,Helsinki-NLP/opus-mt-tc-big-tr-en,1012,62.2,37.55,62.2,62.22,0,0,0,0,88.61,16.0,3.0,0.38,0.37,0.4,1.65,1.65,1.65,below top
+general,tr-en,nllb_600m,NLLB-200 600M,facebook/nllb-200-distilled-600M,1012,60.41,36.73,60.42,60.43,0,0,0,1,88.08,16.0,3.0,1.57,1.55,1.61,6.25,6.25,6.25,below top
+general,tr-en,helsinki_tr_en,Helsinki opus-mt-tr-en,Helsinki-NLP/opus-mt-tr-en,1012,57.09,31.58,57.09,57.11,0,0,1,0,87.02,16.0,3.0,0.27,0.27,0.3,2.01,2.0,2.01,below top
+general,en-tr,helsinki_tc_big_en_tr,Helsinki tc-big,Helsinki-NLP/opus-mt-tc-big-en-tr,1012,59.45,31.45,59.46,60.14,0,0,0,0,88.89,16.0,3.0,0.36,0.36,0.37,1.65,1.65,1.65,"top, no clear winner"
+general,en-tr,google_cloud,Google Translate (Cloud API v2),Cloud Translation API v2 (Basic),1012,59.03,29.12,59.04,59.76,0,0,0,0,91.69,,,,,,,,,not separable from top
+general,en-tr,madlad400_3b,MADLAD-400 3B,google/madlad400-3b-mt,1012,57.08,26.74,57.1,57.86,0,0,1,2,89.86,4.0,3.0,4.42,4.25,4.5,9.55,9.55,9.56,below top
+general,en-tr,nllb_600m,NLLB-200 600M,facebook/nllb-200-distilled-600M,1012,53.01,23.72,53.03,53.77,0,0,2,0,87.45,16.0,3.0,1.65,1.61,1.68,6.25,6.25,6.25,below top
+archaeology,tr-en,google_cloud,Google Translate (Cloud API v2),Cloud Translation API v2 (Basic),98,59.79,35.73,59.79,59.91,0,0,0,0,86.39,,,,,,,,,winner
+archaeology,tr-en,madlad400_3b,MADLAD-400 3B,google/madlad400-3b-mt,98,57.25,33.31,57.25,57.32,0,0,0,0,85.33,4.0,3.0,3.98,3.76,4.1,9.55,9.55,9.56,below top
+archaeology,tr-en,helsinki_tc_big,Helsinki tc-big,Helsinki-NLP/opus-mt-tc-big-tr-en,98,57.2,33.72,57.18,57.25,0,0,0,0,84.43,16.0,3.0,0.38,0.37,0.4,1.65,1.65,1.65,below top
+archaeology,tr-en,nllb_600m,NLLB-200 600M,facebook/nllb-200-distilled-600M,98,56.91,33.51,56.91,56.96,0,0,0,0,84.43,16.0,3.0,1.57,1.55,1.61,6.25,6.25,6.25,below top
+archaeology,tr-en,helsinki_tr_en,Helsinki opus-mt-tr-en,Helsinki-NLP/opus-mt-tr-en,98,53.21,28.45,53.21,53.23,0,0,0,0,82.68,16.0,3.0,0.27,0.27,0.3,2.01,2.0,2.01,below top
+archaeology,en-tr,helsinki_tc_big_en_tr,Helsinki tc-big,Helsinki-NLP/opus-mt-tc-big-en-tr,98,53.17,25.62,53.17,54.51,0,0,0,0,83.26,16.0,3.0,0.36,0.36,0.37,1.65,1.65,1.65,"top, no clear winner"
+archaeology,en-tr,google_cloud,Google Translate (Cloud API v2),Cloud Translation API v2 (Basic),98,53.05,25.12,53.05,54.32,0,0,0,0,87.54,,,,,,,,,not separable from top
+archaeology,en-tr,madlad400_3b,MADLAD-400 3B,google/madlad400-3b-mt,98,51.9,19.96,51.9,53.59,0,0,0,1,84.64,4.0,3.0,4.42,4.25,4.5,9.55,9.55,9.56,not separable from top
+archaeology,en-tr,nllb_600m,NLLB-200 600M,facebook/nllb-200-distilled-600M,98,48.25,18.9,48.25,49.93,0,0,0,0,82.91,16.0,3.0,1.65,1.61,1.68,6.25,6.25,6.25,below top
