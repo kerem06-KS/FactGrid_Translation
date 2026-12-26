@@ -122,7 +122,8 @@ Larsen, Kültepe Tabletleri VI-e, vol. 5, TTK Ankara 2021, 460 pp, text layer (A
   - General en-tr: tc-big 59.5, MADLAD 57.1, NLLB 53.0 -> **tc-big winner**.
   - Archaeology tr-en: MADLAD 57.3, tc-big 57.2, NLLB 56.9, opus-mt-tr-en 53.2 -> no clear winner (top three not separated; BLEU puts tc-big first).
   - Archaeology en-tr: tc-big 53.2, MADLAD 51.9, NLLB 48.2 -> no clear winner (tc-big vs MADLAD not separated; tc-big beats NLLB).
-  - Speed (s/sentence) / peak memory: opus-mt-tr-en 0.26 / 2.0 GB; tc-big 0.37-0.38 / 1.6 GB; NLLB 1.5-1.6 / 6.2 GB; MADLAD 4.8-5.0 / 9.6 GB (Apple M3, 16 GB).
+  - Speed (s/sentence, median of 3 fresh-process runs, cache off, one model at a time; batch size) / peak memory: opus-mt-tr-en 0.27 (16) / 2.0 GB; tc-big 0.36-0.39 (16) / 1.65 GB; NLLB 1.57-1.65 (16) / 6.25 GB; MADLAD 3.98-4.42 (4) / 9.55 GB (Apple M3, 16 GB). Run-to-run range <=10%; memory identical across runs. Every run in `results/speed_memory_runs.csv` (incl. swap in use before each run, 9-11 GB from other open apps).
+  - Reproducibility record: `results/model_versions.csv` (`src/record_versions.py`, reads local HF cache only) -- HF commit hashes; for opus-mt-tr-en, tc-big en-tr and NLLB the weights load from the automatic safetensors-conversion revision (refs/pr/3, /10, /45), checked tensor-identical to main's .bin. `results/metric_signatures.csv`: sacrebleu signatures for chrF++ and BLEU.
   - COMET (x100) agrees with chrF++ on the top model for tr-en in both sets (MADLAD) and, unlike chrF++, separates MADLAD from the others there. For en-tr COMET puts MADLAD first (general 89.9 vs tc-big 88.9, separated the other way; archaeology 84.6 vs 83.3, not separated) -- chrF++ still decides, so verdicts unchanged.
   - No failed or empty translations. A few degenerate outputs kept and scored as-is: MADLAD 3 with a junk "footnote-letter" tail + word loops, NLLB 1 word loop (all hit the 512-token limit).
 

@@ -1,0 +1,22 @@
+repeat,model,model_id,direction,n_sentences,seconds_total,seconds_per_sentence,load_seconds,device,batch_size,empty_outputs,peak_memory_footprint_gb,max_rss_gb,swap_used_before_gb,machine,date
+1,helsinki_tr_en,Helsinki-NLP/opus-mt-tr-en,tr-en,50,14.81,0.296,1.8,mps,16,0,2.0,0.95,9.13,arm64 macOS 26.6.2,2026-12-25
+1,helsinki_tc_big,Helsinki-NLP/opus-mt-tc-big-tr-en,tr-en,50,20.18,0.404,3.6,mps,16,0,1.65,0.67,9.13,arm64 macOS 26.6.2,2026-12-25
+1,helsinki_tc_big_en_tr,Helsinki-NLP/opus-mt-tc-big-en-tr,en-tr,50,18.59,0.372,3.6,mps,16,0,1.65,0.67,9.12,arm64 macOS 26.6.2,2026-12-25
+1,nllb_600m,facebook/nllb-200-distilled-600M,tr-en,50,80.58,1.612,6.1,mps,16,0,6.25,1.76,9.09,arm64 macOS 26.6.2,2026-12-25
+1,nllb_600m,facebook/nllb-200-distilled-600M,en-tr,50,83.76,1.675,6.1,mps,16,0,6.25,1.76,9.09,arm64 macOS 26.6.2,2026-12-25
+1,madlad400_3b,google/madlad400-3b-mt,tr-en,50,205.2,4.104,24.6,mps,4,0,9.55,6.27,9.28,arm64 macOS 26.6.2,2026-12-25
+1,madlad400_3b,google/madlad400-3b-mt,en-tr,50,224.95,4.499,24.6,mps,4,0,9.55,6.27,9.28,arm64 macOS 26.6.2,2026-12-25
+2,helsinki_tr_en,Helsinki-NLP/opus-mt-tr-en,tr-en,50,13.44,0.269,1.7,mps,16,0,2.01,0.95,10.14,arm64 macOS 26.6.2,2026-12-25
+2,helsinki_tc_big,Helsinki-NLP/opus-mt-tc-big-tr-en,tr-en,50,18.36,0.367,3.5,mps,16,0,1.65,0.67,10.11,arm64 macOS 26.6.2,2026-12-25
+2,helsinki_tc_big_en_tr,Helsinki-NLP/opus-mt-tc-big-en-tr,en-tr,50,18.0,0.36,3.6,mps,16,0,1.65,0.67,10.03,arm64 macOS 26.6.2,2026-12-25
+2,nllb_600m,facebook/nllb-200-distilled-600M,tr-en,50,77.57,1.551,4.9,mps,16,0,6.25,1.76,10.03,arm64 macOS 26.6.2,2026-12-25
+2,nllb_600m,facebook/nllb-200-distilled-600M,en-tr,50,80.41,1.608,4.9,mps,16,0,6.25,1.76,10.03,arm64 macOS 26.6.2,2026-12-25
+2,madlad400_3b,google/madlad400-3b-mt,tr-en,50,198.84,3.977,23.7,mps,4,0,9.56,6.53,9.85,arm64 macOS 26.6.2,2026-12-25
+2,madlad400_3b,google/madlad400-3b-mt,en-tr,50,221.25,4.425,23.7,mps,4,0,9.56,6.53,9.85,arm64 macOS 26.6.2,2026-12-25
+3,helsinki_tr_en,Helsinki-NLP/opus-mt-tr-en,tr-en,50,13.42,0.268,1.6,mps,16,0,2.01,0.95,11.18,arm64 macOS 26.6.2,2026-12-25
+3,helsinki_tc_big,Helsinki-NLP/opus-mt-tc-big-tr-en,tr-en,50,19.24,0.385,3.8,mps,16,0,1.65,0.67,11.17,arm64 macOS 26.6.2,2026-12-25
+3,helsinki_tc_big_en_tr,Helsinki-NLP/opus-mt-tc-big-en-tr,en-tr,50,18.17,0.363,3.6,mps,16,0,1.65,0.67,11.12,arm64 macOS 26.6.2,2026-12-25
+3,nllb_600m,facebook/nllb-200-distilled-600M,tr-en,50,78.41,1.568,5.0,mps,16,0,6.25,1.76,11.1,arm64 macOS 26.6.2,2026-12-25
+3,nllb_600m,facebook/nllb-200-distilled-600M,en-tr,50,82.39,1.648,5.0,mps,16,0,6.25,1.76,11.1,arm64 macOS 26.6.2,2026-12-25
+3,madlad400_3b,google/madlad400-3b-mt,tr-en,50,187.73,3.755,22.3,mps,4,0,9.55,6.43,10.79,arm64 macOS 26.6.2,2026-12-25
+3,madlad400_3b,google/madlad400-3b-mt,en-tr,50,212.67,4.253,22.3,mps,4,0,9.55,6.43,10.79,arm64 macOS 26.6.2,2026-12-25

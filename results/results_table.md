@@ -1,24 +1,24 @@
 # Results (local models)
 
 Raw scores. chrF++ decides the winner; BLEU and COMET are supporting. COMET = Unbabel/wmt22-comet-da, mean segment score x100. Google not run in this round.
-Speed: seconds per sentence, cache off, same 50 FLORES devtest sentences, arm64 26.6.2, 2026-12-24. Peak memory = process peak memory footprint (incl. GPU/MPS, incl. loading).
+Speed: seconds per sentence, cache off, same 50 FLORES devtest sentences, median of 3 runs [min-max], each run a fresh process with one model at a time, arm64 macOS 26.6.2, 2026-12-25. Batch = sentences per batch (unchanged from Phase 1). Peak memory = process peak memory footprint (incl. GPU/MPS, incl. loading), median [min-max].
 
-| Set | Direction | Model | chrF++ | BLEU | COMET | Sec/sentence | Peak memory | Verdict |
-|---|---|---|---|---|---|---|---|---|
-| General (FLORES-200 devtest) | tr-en | MADLAD-400 3B | 62.5 | 39.1 | 89.5 | 4.76 | 9.6 GB | top, no clear winner |
-| General (FLORES-200 devtest) | tr-en | Helsinki tc-big | 62.2 | 37.6 | 88.6 | 0.37 | 1.6 GB | not separable from top |
-| General (FLORES-200 devtest) | tr-en | NLLB-200 600M | 60.4 | 36.7 | 88.1 | 1.56 | 6.2 GB | below top |
-| General (FLORES-200 devtest) | tr-en | Helsinki opus-mt-tr-en | 57.1 | 31.6 | 87.0 | 0.26 | 2.0 GB | below top |
-| General (FLORES-200 devtest) | en-tr | Helsinki tc-big | 59.5 | 31.5 | 88.9 | 0.38 | 1.6 GB | winner |
-| General (FLORES-200 devtest) | en-tr | MADLAD-400 3B | 57.1 | 26.7 | 89.9 | 5.03 | 9.6 GB | below top |
-| General (FLORES-200 devtest) | en-tr | NLLB-200 600M | 53.0 | 23.7 | 87.5 | 1.51 | 6.2 GB | below top |
-| Archaeology (AKT 6e) | tr-en | MADLAD-400 3B | 57.3 | 33.3 | 85.3 | 4.76 | 9.6 GB | top, no clear winner |
-| Archaeology (AKT 6e) | tr-en | Helsinki tc-big | 57.2 | 33.7 | 84.4 | 0.37 | 1.6 GB | not separable from top |
-| Archaeology (AKT 6e) | tr-en | NLLB-200 600M | 56.9 | 33.5 | 84.4 | 1.56 | 6.2 GB | not separable from top |
-| Archaeology (AKT 6e) | tr-en | Helsinki opus-mt-tr-en | 53.2 | 28.4 | 82.7 | 0.26 | 2.0 GB | below top |
-| Archaeology (AKT 6e) | en-tr | Helsinki tc-big | 53.2 | 25.6 | 83.3 | 0.38 | 1.6 GB | top, no clear winner |
-| Archaeology (AKT 6e) | en-tr | MADLAD-400 3B | 51.9 | 20.0 | 84.6 | 5.03 | 9.6 GB | not separable from top |
-| Archaeology (AKT 6e) | en-tr | NLLB-200 600M | 48.2 | 18.9 | 82.9 | 1.51 | 6.2 GB | below top |
+| Set | Direction | Model | chrF++ | BLEU | COMET | Sec/sentence | Batch | Peak memory | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| General (FLORES-200 devtest) | tr-en | MADLAD-400 3B | 62.5 | 39.1 | 89.5 | 3.98 [3.75-4.10] | 4 | 9.6 GB [9.6-9.6] | top, no clear winner |
+| General (FLORES-200 devtest) | tr-en | Helsinki tc-big | 62.2 | 37.6 | 88.6 | 0.39 [0.37-0.40] | 16 | 1.6 GB [1.6-1.6] | not separable from top |
+| General (FLORES-200 devtest) | tr-en | NLLB-200 600M | 60.4 | 36.7 | 88.1 | 1.57 [1.55-1.61] | 16 | 6.2 GB [6.2-6.2] | below top |
+| General (FLORES-200 devtest) | tr-en | Helsinki opus-mt-tr-en | 57.1 | 31.6 | 87.0 | 0.27 [0.27-0.30] | 16 | 2.0 GB [2.0-2.0] | below top |
+| General (FLORES-200 devtest) | en-tr | Helsinki tc-big | 59.5 | 31.5 | 88.9 | 0.36 [0.36-0.37] | 16 | 1.6 GB [1.6-1.6] | winner |
+| General (FLORES-200 devtest) | en-tr | MADLAD-400 3B | 57.1 | 26.7 | 89.9 | 4.42 [4.25-4.50] | 4 | 9.6 GB [9.6-9.6] | below top |
+| General (FLORES-200 devtest) | en-tr | NLLB-200 600M | 53.0 | 23.7 | 87.5 | 1.65 [1.61-1.68] | 16 | 6.2 GB [6.2-6.2] | below top |
+| Archaeology (AKT 6e) | tr-en | MADLAD-400 3B | 57.3 | 33.3 | 85.3 | 3.98 [3.75-4.10] | 4 | 9.6 GB [9.6-9.6] | top, no clear winner |
+| Archaeology (AKT 6e) | tr-en | Helsinki tc-big | 57.2 | 33.7 | 84.4 | 0.39 [0.37-0.40] | 16 | 1.6 GB [1.6-1.6] | not separable from top |
+| Archaeology (AKT 6e) | tr-en | NLLB-200 600M | 56.9 | 33.5 | 84.4 | 1.57 [1.55-1.61] | 16 | 6.2 GB [6.2-6.2] | not separable from top |
+| Archaeology (AKT 6e) | tr-en | Helsinki opus-mt-tr-en | 53.2 | 28.4 | 82.7 | 0.27 [0.27-0.30] | 16 | 2.0 GB [2.0-2.0] | below top |
+| Archaeology (AKT 6e) | en-tr | Helsinki tc-big | 53.2 | 25.6 | 83.3 | 0.36 [0.36-0.37] | 16 | 1.6 GB [1.6-1.6] | top, no clear winner |
+| Archaeology (AKT 6e) | en-tr | MADLAD-400 3B | 51.9 | 20.0 | 84.6 | 4.42 [4.25-4.50] | 4 | 9.6 GB [9.6-9.6] | not separable from top |
+| Archaeology (AKT 6e) | en-tr | NLLB-200 600M | 48.2 | 18.9 | 82.9 | 1.65 [1.61-1.68] | 16 | 6.2 GB [6.2-6.2] | below top |
 
 ## Ranking agreement (BLEU and COMET vs chrF++)
 - General (FLORES-200 devtest), tr-en: BLEU ranks the models the same way.
@@ -55,3 +55,18 @@ Name equivalences applied: 0 (only user-approved entries in config/name_equivale
 - Turkish was translated from English in both sets.
 - Helsinki tc-big is two separate checkpoints (tr-en and en-tr); opus-mt-tr-en is tr-en only.
 - Paired bootstrap: 1,000 resamples, seed 42, 95% range of (top − other); details in results/bootstrap.csv.
+
+## Metric signatures (sacrebleu)
+- chrF++: `nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0`
+- BLEU: `nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0`
+- COMET: Unbabel/wmt22-comet-da (revision below), unbabel-comet 2.2.7, mean segment score x100.
+
+## Model versions (Hugging Face commit hashes; results/model_versions.csv)
+| Model | Model ID | Config/tokenizer revision | Weights revision |
+|---|---|---|---|
+| helsinki_tr_en | Helsinki-NLP/opus-mt-tr-en | `19c65427cc2af5f191337d4899e0348c4af25902` | `a01ed04b0bd6624fb4f699e3a8d8880a7004e00f` (refs/pr/3, safetensors conversion; tensors identical to main's .bin) |
+| helsinki_tc_big | Helsinki-NLP/opus-mt-tc-big-tr-en | `2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391` | `2261c8fc7b1af59caee87f8ff0ecf3fbccfe8391` |
+| helsinki_tc_big_en_tr | Helsinki-NLP/opus-mt-tc-big-en-tr | `e539fc16a8a1a0ea5950eb339b595bfcce990e90` | `a6e22c148f5f9af9d3fff02f1c3ec1e89f7032d2` (refs/pr/10, safetensors conversion; tensors identical to main's .bin) |
+| nllb_600m | facebook/nllb-200-distilled-600M | `f8d333a098d19b4fd9a8b18f94170487ad3f821d` | `a3e77be725cf30383f1faeb8d2f0b0ea98ac554e` (refs/pr/45, safetensors conversion; tensors identical to main's .bin) |
+| madlad400_3b | google/madlad400-3b-mt | `fa184c675da0b5c9e1c8694fccd4e12e2d422094` | `fa184c675da0b5c9e1c8694fccd4e12e2d422094` |
+| comet | Unbabel/wmt22-comet-da | `2760a223ac957f30acfb18c8aa649b01cf1d75f2` | `2760a223ac957f30acfb18c8aa649b01cf1d75f2` |

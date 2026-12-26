@@ -1,0 +1,3 @@
+metric,signature
+chrF++,nrefs:1|case:mixed|eff:yes|nc:6|nw:2|space:no|version:2.6.0
+BLEU,nrefs:1|case:mixed|eff:no|tok:13a|smooth:exp|version:2.6.0
