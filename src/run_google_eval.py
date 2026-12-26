@@ -227,8 +227,12 @@ def main() -> None:
             tp = TIME_DIR / f"{s}_{d}.csv"
             tp.parent.mkdir(parents=True, exist_ok=True)
             sent = [x for x in secs if x is not None]
-            if sent:  # keep timings from the run that actually sent the text
-                pd.DataFrame({"id": ids, "seconds": secs}).dropna().to_csv(tp, index=False)
+            if sent:  # keep timings from the run that actually sent the text; add to earlier runs' timings
+                new_t = pd.DataFrame({"id": ids, "seconds": secs}).dropna()
+                if tp.exists():
+                    old_t = pd.read_csv(tp)
+                    new_t = pd.concat([old_t[~old_t["id"].isin(new_t["id"])], new_t], ignore_index=True)
+                new_t.to_csv(tp, index=False)
                 summary.append({"set": s, "direction": d, "date": run_date, "n_requests": len(sent)})
         if summary:
             write_summary()

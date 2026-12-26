@@ -228,7 +228,7 @@ def main() -> None:
         lines.append(f"| {SET_LABEL[r.set]} | {r.direction} | {r.model_name} | {r.chrfpp:.1f} | "
                      f"{r.chrfpp_numbers_normalized:.1f} | {r.chrfpp_diacritics_names_folded:.1f} |")
     lines += ["", "## Notes",
-              "- The archaeology set is one author, one book and one type of writing (98 verified pairs).",
+              f"- The archaeology set is one author, one book and one type of writing ({int(scores.loc[scores.set == 'archaeology', 'n'].max())} verified pairs).",
               "- Turkish was translated from English in both sets.",
               "- Helsinki tc-big is two separate checkpoints (tr-en and en-tr); opus-mt-tr-en is tr-en only.",
               "- Paired bootstrap: 1,000 resamples, seed 42, 95% range of (top − other); details in results/bootstrap.csv."]
