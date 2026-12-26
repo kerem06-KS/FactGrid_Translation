@@ -1,0 +1,10 @@
+direction,model,model_name,n_old,chrfpp_old,bleu_old,comet_old,rank_old,gap_to_top_old,verdict_old,n_new,chrfpp_new,bleu_new,comet_new,rank_new,gap_to_top_new,verdict_new,chrfpp_change,bleu_change,comet_change
+tr-en,google_cloud,Google Translate (Cloud API v2),98,59.79,35.73,86.39,1,top,winner,359,60.79,37.11,86.51,1,top,winner,1.0,1.38,0.12
+tr-en,madlad400_3b,MADLAD-400 3B,98,57.25,33.31,85.33,2,"-2.54 [-4.74, -0.63]",below top,359,59.71,36.08,85.66,2,"-1.07 [-1.96, -0.14]",below top,2.46,2.77,0.33
+tr-en,helsinki_tc_big,Helsinki tc-big,98,57.2,33.72,84.43,3,"-2.59 [-4.22, -0.94]",below top,359,58.18,33.89,84.5,3,"-2.60 [-3.52, -1.69]",below top,0.98,0.17,0.07
+tr-en,nllb_600m,NLLB-200 600M,98,56.91,33.51,84.43,4,"-2.88 [-4.57, -1.05]",below top,359,57.28,33.72,84.41,4,"-3.50 [-4.51, -2.47]",below top,0.37,0.21,-0.02
+tr-en,helsinki_tr_en,Helsinki opus-mt-tr-en,98,53.21,28.45,82.68,5,"-6.58 [-8.50, -4.69]",below top,359,53.96,28.43,82.39,5,"-6.82 [-7.74, -5.79]",below top,0.75,-0.02,-0.29
+en-tr,google_cloud,Google Translate (Cloud API v2),98,53.05,25.12,87.54,2,"-0.12 [-1.90, 1.69]",not separable from top,359,53.34,24.0,87.85,1,top,"top, no clear winner",0.29,-1.12,0.31
+en-tr,helsinki_tc_big_en_tr,Helsinki tc-big,98,53.17,25.62,83.26,1,top,"top, no clear winner",359,52.93,24.21,83.65,2,"-0.41 [-1.28, 0.45]",not separable from top,-0.24,-1.41,0.39
+en-tr,madlad400_3b,MADLAD-400 3B,98,51.9,19.96,84.64,3,"-1.27 [-3.75, 1.03]",not separable from top,359,51.42,18.16,84.75,3,"-1.93 [-3.21, -0.64]",below top,-0.48,-1.8,0.11
+en-tr,nllb_600m,NLLB-200 600M,98,48.25,18.9,82.91,4,"-4.93 [-6.96, -3.02]",below top,359,48.24,18.67,83.25,4,"-5.10 [-6.09, -4.16]",below top,-0.01,-0.23,0.34
