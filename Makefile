@@ -1,12 +1,16 @@
 PY := .venv/bin/python
 
-.PHONY: akt-clean akt-align test-set translate google-count google speed versions comet-env comet score eval
+.PHONY: akt-clean akt-align review-batches test-set translate google-count google speed versions comet-env comet score eval
 
 akt-clean:
 	$(PY) src/run_akt_extract_clean.py
 
 akt-align:
 	$(PY) src/run_akt_align.py --skip-pilot
+
+# Candidate pairs not in the pilot -> data/review/akt6e_review_batch_NN.csv (100 each, seed 42; never overwrites)
+review-batches:
+	$(PY) src/make_review_batches.py
 
 # Verified pilot -> data/processed/test_set.csv (stops unless 98 pairs)
 test-set:

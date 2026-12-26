@@ -107,6 +107,7 @@ Larsen, Kültepe Tabletleri VI-e, vol. 5, TTK Ankara 2021, 460 pp, text layer (A
     7. OCR errors stay in the text by design (digit/O, split digits, garbled transliterations); fix in the corrected_ columns.
   - Pilot IDs from before this rework refer to the old candidate list; old pilot kept as a copy in `data/review/`, pilot regenerated from the 397 new pairs.
 - Pilot review done by the user (2026-12-24): 98 of 100 pairs verified (0148 and 0386 rejected) -> `data/processed/test_set.csv` (`make test-set`, 29 TR / 23 EN sides use the user's corrections). This is the archaeology test set for now (~300 target deferred).
+- Test-set expansion started (2026-12-25): the 297 candidate pairs not in the pilot split into `data/review/akt6e_review_batch_01..03.csv` (100/100/97; random order, seed 42; pilot columns; review columns empty; `make review-batches`, `src/make_review_batches.py`, refuses to overwrite). Existing 98 pairs unchanged. Awaiting user review; `build_test_set.py` still reads only the pilot.
 
 ## Scoring rubric — APPROVED (2026-12-24)
 - `docs/model_scoring_rubric.md` is the approved scoring standard, including speed (seconds/sentence, cache off, same 50 sentences for every model) and peak memory as trade-off columns (not quality). Follow it for every results table.
